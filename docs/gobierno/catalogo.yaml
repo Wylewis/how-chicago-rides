@@ -1,0 +1,395 @@
+# Catálogo de datos (parcial) del lakehouse de movilidad.
+# Fuente de verdad de descripciones, dueños y clasificación. El pipeline:
+#   - copia las descripciones de columnas a la metadata de Delta al escribir (bikeshare.spark.escribir_delta);
+#   - genera docs/gobierno/catalogo.md comparando este archivo con los esquemas reales (cuaderno 11).
+# Cambios a este archivo siguen el proceso de gestión de cambios (docs/gobierno/README.md §6).
+
+dominios:
+  viajes:
+    descripcion: Viajes realizados en el sistema (uso del servicio).
+    data_owner: Gerencia de Operaciones
+    data_steward: Analista de datos de Operaciones
+  estaciones:
+    descripcion: Red física (estaciones, zonas, tipologías) y flujos entre estaciones.
+    data_owner: Gerencia de Planificación de Red
+    data_steward: Analista GIS de Red
+  segmentacion:
+    descripcion: Segmentos de comportamiento, modelos y acciones comerciales asociadas.
+    data_owner: Gerencia de Marketing y Crecimiento
+    data_steward: Científico/a de datos de Clientes
+  indicadores:
+    descripcion: Indicadores y agregados que consume la gerencia.
+    data_owner: Dirección General (comité de gerencia)
+    data_steward: Analista BI
+custodio_tecnico: Equipo de Ingeniería de Datos (opera el lakehouse; no decide sobre el contenido)
+tablas:
+  bronze.viajes_raw:
+    dominio: viajes
+    descripcion: Copia fiel de los CSV mensuales de Divvy, todas las columnas como texto, más columnas de linaje.
+    grano: Una fila por línea del CSV fuente (puede haber duplicados entre meses).
+    clave: ninguna (bronze no deduplica)
+    particion: _periodo
+    actualizacion: Mensual, al publicarse el archivo de Divvy
+    clasificacion: Pública (datos abiertos de Divvy)
+    retencion: Indefinida (permite reprocesar todo)
+    columnas:
+      ride_id: Identificador del viaje asignado por Divvy (texto, tal cual la fuente).
+      rideable_type: Tipo de vehículo según la fuente (classic_bike, electric_bike, electric_scooter).
+      started_at: Fecha y hora de inicio, hora local de Chicago, texto sin tipar.
+      ended_at: Fecha y hora de fin, hora local de Chicago, texto sin tipar.
+      start_station_name: Nombre de la estación de origen; vacío si la bici no salió de un dock.
+      start_station_id: Identificador de la estación de origen (formato CHIxxxxx).
+      end_station_name: Nombre de la estación de destino; vacío si terminó fuera de un dock.
+      end_station_id: Identificador de la estación de destino.
+      start_lat: Latitud de origen (texto). Redondeada a 0,01° en viajes sin estación.
+      start_lng: Longitud de origen (texto).
+      end_lat: Latitud de destino (texto).
+      end_lng: Longitud de destino (texto).
+      member_casual: Tipo de usuario según la fuente (member, casual).
+      _archivo_origen: Nombre del zip del que proviene la fila (ver data/landing/divvy/manifest.json).
+      _periodo: Mes del archivo fuente (aaaamm). Columna de partición.
+      _ingesta_utc: Momento de la ingesta (UTC).
+      _lote_id: Identificador de la ejecución de ingesta.
+  silver.viajes:
+    dominio: viajes
+    descripcion: Viajes tipados y validados. Conserva los casos de calidad con marcas en vez de borrarlos.
+    grano: Un viaje (ride_id único).
+    clave: ride_id
+    particion: anio_mes
+    actualizacion: Mensual, después de bronze
+    clasificacion: Pública
+    retencion: Indefinida; log de Delta 30 días para time travel
+    reglas_calidad:
+    - DQ01
+    - DQ02
+    - DQ03
+    - DQ04
+    - DQ05
+    - DQ06
+    - DQ07
+    - DQ08
+    - DQ09
+    columnas:
+      ride_id: Identificador único del viaje (DQ01).
+      tipo_bici: Tipo de bicicleta (classic_bike, electric_bike, electric_scooter) validado contra el dominio (DQ03).
+      tipo_usuario: member o casual, validado contra el dominio (DQ03).
+      inicio_ts: Inicio del viaje, hora de reloj de Chicago.
+      fin_ts: Fin del viaje, hora de reloj de Chicago.
+      fecha: Fecha de inicio.
+      hora: Hora de inicio (0-23).
+      anio_mes: Mes de inicio (aaaa-mm). Columna de partición.
+      tipo_dia: Laborable o Fin de semana/feriado (feriados de Illinois).
+      duracion_min: Duración en minutos (≥ 1, DQ05).
+      estacion_origen_id: Estación de origen; nulo si salió fuera de un dock.
+      estacion_origen_nombre: Nombre de la estación de origen tal como lo informa el viaje.
+      estacion_destino_id: Estación de destino; nulo si terminó fuera de un dock (DQ08).
+      estacion_destino_nombre: Nombre de la estación de destino tal como lo informa el viaje.
+      origen_lat: Latitud de origen; nula si cae fuera del área de servicio (DQ07).
+      origen_lng: Longitud de origen; nula si cae fuera del área de servicio (DQ07).
+      destino_lat: Latitud de destino; nula si falta o cae fuera del área (DQ07).
+      destino_lng: Longitud de destino; nula si falta o cae fuera del área (DQ07).
+      distancia_km: Distancia en línea recta (haversine) origen-destino, km.
+      es_ida_vuelta: Verdadero si vuelve a la estación de origen.
+      tipo_origen: estacion o sin_estacion_con_gps.
+      tipo_destino: estacion, sin_estacion_con_gps o sin_datos (DQ08).
+      es_duracion_atipica: Verdadero si dura más de 24 h (DQ06); se excluye de métricas de duración.
+      en_ventana: Verdadero si empieza dentro de la ventana de análisis (DQ09).
+      banderas_calidad: Lista de reglas de calidad que marcaron el viaje.
+      _periodo: Mes del archivo bronze de origen (linaje).
+      _archivo_origen: Zip de origen (linaje).
+      _lote_id: Lote de ingesta de bronze (linaje).
+  silver.viajes_cuarentena:
+    dominio: viajes
+    descripcion: Filas de bronze rechazadas por una regla de calidad, con la regla y el motivo. Permite auditar y reprocesar.
+    grano: Una fila de bronze rechazada.
+    clave: ride_id + _periodo
+    particion: _periodo
+    actualizacion: Mensual
+    clasificacion: Pública
+    columnas:
+      regla_id: Regla que rechazó la fila (DQ01-DQ05).
+      motivo: Descripción legible del rechazo.
+      _ejecucion_id: Ejecución de silver que la rechazó.
+  silver.dq_resultados:
+    dominio: viajes
+    descripcion: Historial de resultados de las reglas de calidad por ejecución.
+    grano: Una regla en una ejecución.
+    clave: ejecucion_id + regla_id
+    actualizacion: En cada ejecución de silver (append)
+    clasificacion: Interna
+    columnas:
+      ejecucion_id: Identificador de la ejecución de silver.
+      ejecucion_utc: Momento de la ejecución.
+      regla_id: Identificador de la regla (DQ01-DQ09).
+      filas_afectadas: Filas rechazadas o marcadas por la regla.
+      pct_afectadas: Porcentaje sobre las filas de bronze.
+      umbral_pct: Umbral a partir del cual la regla pasa a ALERTA.
+      estado: OK o ALERTA.
+      responsable: Rol que responde ante una ALERTA.
+  silver.estaciones:
+    dominio: estaciones
+    descripcion: Maestro de estaciones reconstruido a partir de los viajes.
+    grano: Una estación (estacion_id).
+    clave: estacion_id
+    actualizacion: Mensual
+    clasificacion: Pública
+    columnas:
+      estacion_id: Identificador de la estación (CHIxxxxx).
+      nombre: Nombre más frecuente en el período.
+      nombres_alternativos: Otros nombres observados (renombres, prefijo [Archived]).
+      lat: Mediana de latitud de salidas y llegadas.
+      lng: Mediana de longitud de salidas y llegadas.
+      n_viajes: Salidas + llegadas en el período.
+      es_activa: Verdadero si tuvo al menos 365 movimientos en el período.
+      es_public_rack: Verdadero si es un Public Rack (anclaje para e-bikes).
+  silver.estaciones_zonas:
+    dominio: estaciones
+    descripcion: Zona espacial de cada estación (OPTICS) con su tipo (Núcleo, Borde, Periferia).
+    grano: Una estación.
+    clave: estacion_id
+    actualizacion: Por temporada (recalcular y versionar)
+    clasificacion: Interna
+    columnas:
+      zona_id: Zona (Z01-Z14 núcleos, PN/PO/PS periferia).
+      tipo_zona: Núcleo, Borde o Periferia (y sufijo inactiva).
+      es_aislada: Ruido de DBSCAN con eps de red (sin 5 vecinas a ~1,2 km).
+      dist_nucleo_km: Distancia a la estación núcleo más cercana.
+  silver.zonas:
+    dominio: estaciones
+    descripcion: Catálogo de zonas con nombre, macrozona y centroide.
+    grano: Una zona.
+    clave: zona_id
+    clasificacion: Interna
+  silver.estaciones_tipologia:
+    dominio: estaciones
+    descripcion: Tipología de cada estación activa según el AFM (cuándo, quién y dónde).
+    grano: Una estación activa.
+    clave: estacion_id
+    clasificacion: Interna
+  silver.viajes_segmentos:
+    dominio: segmentacion
+    descripcion: Segmento asignado a cada viaje por cada versión del modelo.
+    grano: Un viaje en una versión de modelo.
+    clave: ride_id + modelo_version
+    particion: modelo_version
+    clasificacion: Interna
+  silver.segmentos_modelo:
+    dominio: segmentacion
+    descripcion: Perfil, centroide y metadatos de cada segmento por versión de modelo.
+    grano: Un segmento en una versión de modelo.
+    clave: segmento_id + modelo_version
+    clasificacion: Interna
+  silver.segmentos_negocio:
+    dominio: segmentacion
+    descripcion: Ficha de negocio de cada segmento vigente (acción, impacto estimado, riesgo, prioridad).
+    grano: Un segmento vigente.
+    clave: segmento_id
+    clasificacion: Interna (contiene supuestos comerciales)
+  gold.fact_viajes:
+    dominio: viajes
+    descripcion: Tabla de hechos de viajes (estrella). Solo claves sustitutas y medidas.
+    grano: Un viaje dentro de la ventana de análisis.
+    clave: ride_id (dimensión degenerada)
+    particion: mes_key
+    actualizacion: Mensual (append por carga)
+    clasificacion: Interna
+    columnas:
+      ride_id: Dimensión degenerada; identificador del viaje.
+      tiempo_inicio_key: FK a dim_tiempo (rol inicio), aaaammddhh.
+      tiempo_fin_key: FK a dim_tiempo (rol fin), aaaammddhh.
+      estacion_origen_key: FK a dim_estacion (rol origen). Negativa para miembros especiales.
+      estacion_destino_key: FK a dim_estacion (rol destino). −1 si se desconoce el destino.
+      usuario_key: FK a dim_usuario.
+      bici_key: FK a dim_bicicleta.
+      segmento_key: FK a la versión de dim_segmento vigente al momento de la carga.
+      cantidad_viajes: Medida aditiva, siempre 1.
+      duracion_min: Medida, minutos.
+      distancia_km: Medida, km en línea recta; nula si falta el destino.
+      es_ida_vuelta: Medida 0/1.
+      es_duracion_atipica: Medida 0/1 (más de 24 h).
+      es_destino_fuera_de_estacion: Medida 0/1.
+      carga_id: Carga que insertó la fila (auditoría del SCD2).
+      mes_key: Mes de inicio aaaamm. Columna de partición física.
+  gold.dim_tiempo:
+    dominio: indicadores
+    descripcion: Calendario a nivel hora con feriados de Illinois, franjas y estaciones del año.
+    grano: Una hora de un día.
+    clave: tiempo_key (aaaammddhh)
+    clasificacion: Pública
+    columnas:
+      tiempo_key: Clave aaaammddhh.
+      fecha: Fecha.
+      hora: Hora (0-23).
+      franja_horaria: Madrugada, pico mañana, mediodía, pico tarde o noche.
+      es_hora_pico: Verdadero entre 6-9 h y 16-19 h.
+      dia_semana_num: 1 = lunes … 7 = domingo.
+      dia_semana: Nombre del día.
+      es_fin_de_semana: Sábado o domingo.
+      es_feriado: Feriado de Illinois (paquete holidays).
+      nombre_feriado: Nombre del feriado.
+      tipo_dia: Laborable o Fin de semana/feriado.
+      semana_iso: Semana ISO.
+      mes_key: Mes aaaamm.
+      mes: Mes (1-12).
+      nombre_mes: Abreviatura del mes.
+      anio_mes: aaaa-mm.
+      trimestre: Trimestre (1-4).
+      estacion_anio: Invierno, primavera, verano u otoño (hemisferio norte).
+      anio: Año.
+  gold.dim_estacion:
+    dominio: estaciones
+    descripcion: Estaciones con jerarquía estación → zona → macrozona → ciudad, y miembros especiales para viajes sin dock.
+    grano: Una estación o miembro especial.
+    clave: estacion_key (sustituta); estacion_id (natural)
+    actualizacion: Mensual, tipo 1
+    clasificacion: Pública
+    columnas:
+      estacion_key: Clave sustituta. Negativas = miembros especiales (−1 desconocida, −101… fuera de estación por zona).
+      estacion_id: Clave natural.
+      zona_id: Zona espacial.
+      tipo_zona: Núcleo, Borde, Periferia, Fuera de estación o Desconocido.
+      macrozona: Centro, Norte, Oeste, Sur.
+      tipologia: Tipología de estación del AFM.
+      es_virtual: Verdadero para miembros especiales.
+      nombre: Nombre de la estación o del miembro especial.
+      lat: Latitud (mediana de los viajes).
+      lng: Longitud (mediana de los viajes).
+      zona_nombre: Nombre de la zona (barrio de referencia o sector de periferia).
+      ciudad: Chicago o Evanston.
+      es_public_rack: Anclaje Public Rack para e-bikes.
+      es_activa: ≥ 365 movimientos en el período.
+      es_aislada: Ruido de DBSCAN con eps de red.
+  gold.dim_usuario:
+    dominio: viajes
+    descripcion: Tipo de usuario (grano tipo, porque los datos son anónimos).
+    grano: Un tipo de usuario.
+    clave: usuario_key
+    clasificacion: Pública
+    columnas:
+      usuario_key: Clave sustituta.
+      tipo_usuario: Valor de la fuente (member, casual).
+      usuario: Etiqueta (Miembro, Casual).
+      descripcion: Producto asociado.
+      es_miembro: Verdadero para miembros.
+  gold.dim_bicicleta:
+    dominio: viajes
+    descripcion: Tipo de bicicleta.
+    grano: Un tipo de bicicleta.
+    clave: bici_key
+    clasificacion: Pública
+    columnas:
+      bici_key: Clave sustituta.
+      tipo_bici: Valor de la fuente.
+      bicicleta: Etiqueta.
+      es_electrica: Verdadero para eléctricas.
+      requiere_dock: La clásica debe terminar en un dock.
+  gold.dim_segmento:
+    dominio: segmentacion
+    descripcion: Segmentos de comportamiento versionados como SCD tipo 2.
+    grano: Una versión de un segmento.
+    clave: segmento_key (sustituta); segmento_id (natural)
+    actualizacion: Al recalcular el modelo (MERGE SCD2)
+    clasificacion: Interna
+    columnas:
+      segmento_key: Clave sustituta de la versión.
+      segmento_id: Clave natural (código de negocio, p. ej. LAB-CORTO-MAÑANA).
+      segmento_nombre: Nombre legible.
+      accion_recomendada: Acción de negocio vigente para la versión.
+      modelo_version: Versión del modelo que definió el segmento.
+      vigente_desde: Inicio de vigencia de la versión.
+      vigente_hasta: Fin de vigencia (9999-12-31 si está vigente).
+      es_vigente: Verdadero solo para la versión actual.
+      hash_atributos: Hash de los atributos versionados; detecta cambios.
+      descripcion: Ficha del segmento (cuaderno 07).
+      prioridad: Prioridad de la acción (1 = primera).
+      pct_viajes: Peso del segmento en su versión.
+      duracion_mediana: Mediana de minutos.
+      distancia_mediana: Mediana de km.
+      pct_fin_de_semana: Proporción en fin de semana/feriado.
+      pct_miembro: Proporción de miembros.
+      pct_electrica: Proporción en e-bike.
+      centroide_z: Centroide estandarizado (JSON).
+      fecha_calculo: Fecha de la corrida del modelo.
+  gold.agg_estacion_segmento_mes:
+    dominio: indicadores
+    descripcion: Viajes y medidas por estación de origen, segmento y mes.
+    grano: Estación de origen × segmento × mes.
+    clasificacion: Interna
+    columnas:
+      mes_key: Mes aaaamm.
+      anio_mes: aaaa-mm.
+      estacion_id: Estación de origen.
+      estacion_nombre: Nombre de la estación.
+      zona_id: Zona de origen.
+      zona_nombre: Nombre de la zona.
+      segmento_id: Clave natural del segmento.
+      segmento_nombre: Nombre de la versión a la que apunta el viaje.
+      viajes: Cantidad de viajes (Σ cantidad_viajes).
+      viajes_miembro: Viajes de miembros (numerador de K2).
+      viajes_electrica: Viajes en bici eléctrica (numerador de K4).
+      duracion_total_min: Suma de minutos de viajes no atípicos (numerador de K3).
+      viajes_duracion_valida: Viajes de ≤ 24 h (denominador de K3).
+      distancia_total_km: Suma de distancias en línea recta, km.
+      viajes_destino_fuera_de_estacion: Viajes sin dock de destino (numerador de K5).
+      viajes_ida_vuelta: Viajes que vuelven a la estación de origen.
+      viajes_atipicos: Viajes de más de 24 h (DQ06).
+  gold.agg_panel_mes:
+    dominio: indicadores
+    descripcion: Cubo mensual por zona de origen, segmento, tipo de usuario y bici. Fuente del panel.
+    grano: Mes × zona × segmento × usuario × bici.
+    clasificacion: Interna
+    columnas:
+      mes_key: Mes aaaamm.
+      anio_mes: aaaa-mm.
+      zona_id: Zona de origen.
+      zona_nombre: Nombre de la zona.
+      macrozona: Centro, Norte, Oeste o Sur.
+      segmento_id: Clave natural del segmento.
+      segmento_nombre: Nombre de la versión a la que apunta el viaje.
+      tipo_usuario: member o casual.
+      tipo_bici: Tipo de bici.
+      viajes: Cantidad de viajes (Σ cantidad_viajes).
+      viajes_miembro: Viajes de miembros (numerador de K2).
+      viajes_electrica: Viajes en bici eléctrica (numerador de K4).
+      duracion_total_min: Suma de minutos de viajes no atípicos (numerador de K3).
+      viajes_duracion_valida: Viajes de ≤ 24 h (denominador de K3).
+      distancia_total_km: Suma de distancias en línea recta, km.
+      viajes_destino_fuera_de_estacion: Viajes sin dock de destino (numerador de K5).
+      viajes_ida_vuelta: Viajes que vuelven a la estación de origen.
+      viajes_atipicos: Viajes de más de 24 h (DQ06).
+  gold.agg_flujo_estacion_mes:
+    dominio: estaciones
+    descripcion: Salidas y llegadas por estación y mes (fuente de K6, desbalance).
+    grano: Estación × mes.
+    clasificacion: Interna
+    columnas:
+      mes_key: Mes de inicio del viaje.
+      estacion_key: Clave de la estación.
+      salidas: Viajes que salen.
+      salidas_am: Salidas 6-9 h.
+      llegadas: Viajes que llegan (por mes de inicio).
+      llegadas_am: Llegadas 6-9 h.
+      estacion_id: Clave natural.
+      nombre: Nombre.
+      zona_id: Zona.
+      zona_nombre: Nombre de la zona.
+      tipologia: Tipología AFM.
+      es_virtual: Miembro especial (fuera de estación).
+      balance_neto: (llegadas − salidas) / (llegadas + salidas).
+  gold.kpi_definiciones:
+    dominio: indicadores
+    descripcion: Definición, fórmula, fuente, dueño y fecha de actualización de cada indicador del panel.
+    grano: Un indicador.
+    clave: id
+    clasificacion: Interna
+    columnas:
+      id: K1-K6.
+      nombre: Nombre del indicador.
+      definicion: Definición de negocio.
+      formula: Fórmula sobre medidas aditivas.
+      fuente: Tabla gold de origen.
+      dominio: Dominio de datos.
+      data_owner: Dueño del indicador.
+      data_steward: Steward.
+      frecuencia: Frecuencia de actualización.
+      actualizado: Último commit de la tabla fuente.

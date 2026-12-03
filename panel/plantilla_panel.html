@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel de movilidad · Divvy Chicago</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink2: #52514e; --muted: #898781;
+    --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,.10);
+    --s1: #2a78d6; --s2: #eb6834; --wash: rgba(42,120,214,.08);
+    --good-text: #006300; --critical: #d03b3b; --warning: #fab219; --good: #0ca30c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink2: #c3c2b7; --muted: #898781;
+      --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,.10);
+      --s1: #3987e5; --s2: #d95926; --wash: rgba(57,135,229,.14); --good-text: #0ca30c;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink2: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,.10);
+    --s1: #3987e5; --s2: #d95926; --wash: rgba(57,135,229,.14); --good-text: #0ca30c;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink);
+         font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 24px 24px 48px; }
+  header h1 { font-size: 22px; font-weight: 600; margin: 0 0 4px; }
+  header p { margin: 0; color: var(--ink2); }
+  .meta-line { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 8px; color: var(--ink2); font-size: 13px; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+  .filtros { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 20px 0 16px;
+             padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+  .filtros label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--ink2); }
+  .filtros select, .filtros button { font: inherit; color: var(--ink); background: var(--page);
+             border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; min-width: 120px; }
+  .filtros button { cursor: pointer; min-width: 0; }
+  .filtros .alcance { margin-left: auto; font-size: 12px; color: var(--muted); max-width: 320px; }
+
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 640px) { .kpis { grid-template-columns: 1fr; } }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .kpi .label { color: var(--ink2); font-size: 13px; }
+  .kpi .valor { font-size: 30px; font-weight: 600; margin: 2px 0; }
+  .kpi .delta { font-size: 12px; color: var(--ink2); min-height: 18px; }
+  .kpi .delta.mejor { color: var(--good-text); }
+  .kpi .delta.peor { color: var(--critical); }
+  .kpi dl { margin: 10px 0 0; padding-top: 8px; border-top: 1px solid var(--grid); font-size: 11.5px;
+            color: var(--ink2); display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; }
+  .kpi dt { color: var(--muted); }
+  .kpi dd { margin: 0; }
+  .kpi code { font-size: 11px; }
+
+  .decidir { margin: 16px 0; background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--s1);
+             border-radius: 10px; padding: 12px 16px; }
+  .decidir h2 { font-size: 15px; margin: 0 0 6px; }
+  .decidir ul { margin: 0; padding-left: 18px; }
+  .decidir li { margin: 4px 0; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+  .card.ancha { grid-column: 1 / -1; }
+  .card h2 { font-size: 15px; font-weight: 600; margin: 0; }
+  .card .sub { color: var(--ink2); font-size: 12.5px; margin: 2px 0 8px; }
+  .leyenda { display: flex; gap: 16px; font-size: 12px; color: var(--ink2); margin: 4px 0 6px; }
+  .leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+  svg { display: block; width: 100%; height: auto; overflow: visible; }
+  svg text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  svg .lbl { fill: var(--ink2); font-size: 12px; font-variant-numeric: normal; }
+  svg .val { fill: var(--ink); font-size: 11.5px; }
+  svg .hit { fill: transparent; cursor: default; }
+  svg .hit:hover, svg .hit:focus { fill: var(--wash); outline: none; }
+  details { margin-top: 8px; font-size: 12.5px; }
+  summary { cursor: pointer; color: var(--ink2); }
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+  th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--grid); }
+  th { color: var(--ink2); font-weight: 600; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .estado { display: inline-flex; align-items: center; gap: 6px; }
+  #tooltip { position: fixed; pointer-events: none; background: var(--surface); color: var(--ink);
+             border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px;
+             box-shadow: 0 4px 16px rgba(0,0,0,.12); opacity: 0; transition: opacity .08s; z-index: 10; min-width: 140px; }
+  #tooltip .t { color: var(--ink2); margin-bottom: 4px; }
+  #tooltip .row { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+  #tooltip .row b { font-weight: 600; }
+  #tooltip .key { width: 12px; height: 2px; display: inline-block; margin-right: 6px; vertical-align: middle; }
+  footer { margin-top: 20px; color: var(--muted); font-size: 12px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } .filtros .alcance { margin-left: 0; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Panel de movilidad · Divvy Chicago</h1>
+    <p>Indicadores para la gerencia sobre la capa gold del lakehouse. Los filtros afectan a todo el panel.</p>
+    <div class="meta-line" id="meta"></div>
+  </header>
+
+  <form class="filtros" id="filtros" onsubmit="return false">
+    <label>Desde <select id="f-desde"></select></label>
+    <label>Hasta <select id="f-hasta"></select></label>
+    <label>Zona de origen <select id="f-zona"></select></label>
+    <label>Segmento <select id="f-seg"></select></label>
+    <label>Usuario <select id="f-usr">
+      <option value="*">Todos</option><option value="member">Miembros</option><option value="casual">Casuales</option>
+    </select></label>
+    <button type="button" id="f-reset">Restablecer</button>
+    <div class="alcance" id="alcance"></div>
+  </form>
+
+  <section class="kpis" id="kpis" aria-label="Indicadores"></section>
+
+  <section class="decidir" aria-label="Para decidir">
+    <h2>Para decidir</h2>
+    <ul id="decidir"></ul>
+  </section>
+
+  <section class="grid">
+    <div class="card ancha">
+      <h2>Viajes por mes</h2>
+      <div class="sub">Miembros y casuales por mes, con los filtros de zona, segmento y usuario. Los meses fuera del rango elegido se muestran atenuados como contexto.</div>
+      <div class="leyenda"><span><i class="sw" style="background:var(--s1)"></i>Miembros</span><span><i class="sw" style="background:var(--s2)"></i>Casuales</span></div>
+      <div id="g-mes"></div>
+      <details><summary>Ver tabla</summary><div id="t-mes"></div></details>
+    </div>
+    <div class="card">
+      <h2>Viajes por zona de origen</h2>
+      <div class="sub">Zonas de OPTICS (núcleos densos) y sectores de periferia. Al final de cada barra: viajes y % de casuales.</div>
+      <div id="g-zona"></div>
+      <details><summary>Ver tabla</summary><div id="t-zona"></div></details>
+    </div>
+    <div class="card">
+      <h2>Viajes por segmento</h2>
+      <div class="sub">Segmentos de comportamiento (Spark MLlib). Al final de cada barra: viajes y % de casuales. Atenuados: segmentos del modelo anterior (seg-v1), retirados en el recálculo del 2026-11-01; conservan los viajes que se cargaron con ellos (SCD2).</div>
+      <div id="g-seg"></div>
+      <details><summary>Ver tabla</summary><div id="t-seg"></div></details>
+      <details><summary>Acción recomendada por segmento</summary><div id="t-acc"></div></details>
+    </div>
+    <div class="card ancha">
+      <h2>Estaciones a rebalancear</h2>
+      <div class="sub" id="sub-rebal"></div>
+      <div id="t-rebal"></div>
+    </div>
+  </section>
+
+  <footer id="pie"></footer>
+</div>
+<div id="tooltip" role="status" aria-live="polite"></div>
+
+<script type="application/json" id="datos">/*__DATOS__*/</script>
+<script>
+(() => {
+  "use strict";
+  const D = JSON.parse(document.getElementById("datos").textContent);
+  const $ = (id) => document.getElementById(id);
+  const fmtN = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 0 });
+  const fmt1 = new Intl.NumberFormat("es-AR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const fmtC = new Intl.NumberFormat("es-AR", { notation: "compact", maximumFractionDigits: 1 });
+  const pct = (x) => isFinite(x) ? fmt1.format(100 * x) + " %" : "—";
+  const el = (tag, attrs = {}, text) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    if (text !== undefined) e.textContent = text;
+    return e;
+  };
+  const NS = "http://www.w3.org/2000/svg";
+  const sv = (tag, attrs = {}) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; };
+
+  // ---------- índices ----------
+  const M = D.meses, Z = D.zonas, S = D.segmentos, E = D.estaciones;
+  const C = D.cubo.columnas; const ix = Object.fromEntries(C.map((c, i) => [c, i]));
+  const filas = D.cubo.filas;
+  const FC = D.flujo.columnas; const fx = Object.fromEntries(FC.map((c, i) => [c, i]));
+  const flujo = D.flujo.filas;
+
+  // ---------- filtros ----------
+  const fDesde = $("f-desde"), fHasta = $("f-hasta"), fZona = $("f-zona"), fSeg = $("f-seg"), fUsr = $("f-usr");
+  M.forEach((m, i) => { fDesde.append(el("option", { value: i }, m.etiqueta)); fHasta.append(el("option", { value: i }, m.etiqueta)); });
+  fZona.append(el("option", { value: "*" }, "Todas las zonas"));
+  const gM = el("optgroup", { label: "Macrozonas" });
+  [...new Set(Z.map(z => z.macrozona))].filter(m => m !== "Sin zona").forEach(m => gM.append(el("option", { value: "M:" + m }, m)));
+  const gZ = el("optgroup", { label: "Zonas" });
+  Z.forEach((z, i) => gZ.append(el("option", { value: "Z:" + i }, z.nombre)));
+  fZona.append(gM, gZ);
+  fSeg.append(el("option", { value: "*" }, "Todos los segmentos"));
+  S.forEach((s, i) => fSeg.append(el("option", { value: i }, s.nombre)));
+  const reset = () => { fDesde.value = 0; fHasta.value = M.length - 1; fZona.value = "*"; fSeg.value = "*"; fUsr.value = "*"; render(); };
+  [fDesde, fHasta, fZona, fSeg, fUsr].forEach(s => s.addEventListener("change", render));
+  $("f-reset").addEventListener("click", reset);
+
+  const zonaOk = (zi, val) => val === "*" ? true : val.startsWith("M:") ? Z[zi].macrozona === val.slice(2) : zi === +val.slice(2);
+
+  function filtrar(desde, hasta, ignorarSegUsr = false) {
+    const zv = fZona.value, sv_ = fSeg.value, uv = fUsr.value;
+    return filas.filter(r => r[ix.mes] >= desde && r[ix.mes] <= hasta && zonaOk(r[ix.zona], zv)
+      && (ignorarSegUsr || sv_ === "*" || r[ix.seg] === +sv_)
+      && (ignorarSegUsr || uv === "*" || D.usuarios[r[ix.usr]] === uv));
+  }
+  const suma = (rs, c) => rs.reduce((a, r) => a + r[ix[c]], 0);
+
+  function kpis(rs) {
+    const v = suma(rs, "viajes");
+    return {
+      viajes: v,
+      miembros: suma(rs, "viajes_miembro") / v,
+      duracion: suma(rs, "duracion_total_min") / suma(rs, "viajes_duracion_valida"),
+      electrica: suma(rs, "viajes_electrica") / v,
+      fuera: suma(rs, "viajes_destino_fuera_de_estacion") / v,
+    };
+  }
+
+  function rebalanceo(desde, hasta) {
+    // Desbalance del pico de la mañana (6-9 h): es el que obliga a mover bicis cada día.
+    const zv = fZona.value, acc = new Map();
+    for (const r of flujo) {
+      if (r[fx.mes] < desde || r[fx.mes] > hasta) continue;
+      const est = E[r[fx.est]];
+      if (!zonaOk(est.zona, zv)) continue;
+      const a = acc.get(r[fx.est]) || { s: 0, l: 0 };
+      a.s += r[fx.salidas_am]; a.l += r[fx.llegadas_am];
+      acc.set(r[fx.est], a);
+    }
+    const dias = M.slice(desde, hasta + 1).reduce((a, m) => a + m.dias, 0);
+    const lista = [];
+    for (const [ei, a] of acc) {
+      const mov = a.s + a.l, bal = (a.l - a.s) / Math.max(mov, 1);
+      lista.push({ est: E[ei], s: a.s, l: a.l, mov, bal, neto_dia: (a.l - a.s) / dias, movdia: mov / dias });
+    }
+    const umbral = D.umbral_rebalanceo;
+    const criticas = lista.filter(x => x.movdia >= umbral.min_mov_dia && Math.abs(x.bal) >= umbral.balance_critico);
+    criticas.sort((a, b) => Math.abs(b.neto_dia) - Math.abs(a.neto_dia));
+    return { criticas, total: lista.length };
+  }
+
+  // ---------- tooltip ----------
+  const tip = $("tooltip");
+  function mostrarTip(ev, titulo, filasTip) {
+    tip.replaceChildren(el("div", { class: "t" }, titulo));
+    for (const [color, nombre, valor] of filasTip) {
+      const row = el("div", { class: "row" });
+      const izq = el("span");
+      if (color) { const k = el("i", { class: "key" }); k.style.background = color; izq.append(k); }
+      izq.append(document.createTextNode(nombre));
+      row.append(el("b", {}, valor), izq);
+      tip.append(row);
+    }
+    const r = ev.target.getBoundingClientRect ? ev.target.getBoundingClientRect() : { right: ev.clientX, top: ev.clientY };
+    const x = (ev.clientX ?? r.right) + 14, y = (ev.clientY ?? r.top) + 14;
+    tip.style.left = Math.min(x, window.innerWidth - 240) + "px";
+    tip.style.top = Math.min(y, window.innerHeight - 120) + "px";
+    tip.style.opacity = 1;
+  }
+  const ocultarTip = () => { tip.style.opacity = 0; };
+  const cssVar = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+  // ---------- gráficos ----------
+  function barraH(x0, x1, y, h, r = 4) {
+    const w = x1 - x0; r = Math.min(r, w, h / 2);
+    if (w <= 0) return "";
+    return `M${x0},${y} H${x1 - r} Q${x1},${y} ${x1},${y + r} V${y + h - r} Q${x1},${y + h} ${x1 - r},${y + h} H${x0} Z`;
+  }
+  function columnaArriba(x, yTop, yBase, w, r = 4) {
+    const h = yBase - yTop; r = Math.min(r, h, w / 2);
+    if (h <= 0) return "";
+    return `M${x},${yBase} V${yTop + r} Q${x},${yTop} ${x + r},${yTop} H${x + w - r} Q${x + w},${yTop} ${x + w},${yTop + r} V${yBase} Z`;
+  }
+  function ticks(max) {
+    const paso = Math.pow(10, Math.floor(Math.log10(max || 1)));
+    const cand = [1, 2, 2.5, 5, 10].map(m => m * paso).find(p => max / p <= 5) || paso * 10;
+    const t = []; for (let v = 0; v <= max + 1e-9; v += cand) t.push(v);
+    if (t[t.length - 1] < max) t.push(t[t.length - 1] + cand);
+    return t;
+  }
+
+  function columnasApiladas(cont, etiquetas, series, activo = () => true) {
+    const W = 1200, H = 260, ml = 48, mr = 8, mt = 10, mb = 28;
+    const tot = etiquetas.map((_, i) => series.reduce((a, s) => a + s.valores[i], 0));
+    const tk = ticks(Math.max(...tot, 1)), ymax = tk[tk.length - 1];
+    const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Viajes por mes, miembros y casuales" });
+    const y = v => mt + (H - mt - mb) * (1 - v / ymax);
+    for (const t of tk) {
+      svg.append(sv("line", { x1: ml, x2: W - mr, y1: y(t), y2: y(t), stroke: t === 0 ? "var(--axis)" : "var(--grid)", "stroke-width": 1 }));
+      const tx = sv("text", { x: ml - 6, y: y(t) + 4, "text-anchor": "end" }); tx.textContent = fmtC.format(t); svg.append(tx);
+    }
+    const banda = (W - ml - mr) / etiquetas.length, bw = Math.min(24 * 1.6, banda * 0.55);
+    etiquetas.forEach((et, i) => {
+      const x = ml + banda * i + (banda - bw) / 2;
+      let base = y(0);
+      series.forEach((s, j) => {
+        const v = s.valores[i]; if (v <= 0) return;
+        const top = y(0) - (y(0) - y(v)) - (y(0) - base);
+        const alto = base - top;
+        const esUltima = series.slice(j + 1).every(ss => ss.valores[i] <= 0);
+        const yb = j === 0 ? base : base - 2;
+        const d = esUltima ? columnaArriba(x, top, yb, bw) : `M${x},${yb} V${top} H${x + bw} V${yb} Z`;
+        if (alto - (j === 0 ? 0 : 2) > 0.5) svg.append(sv("path", { d, fill: s.color, opacity: activo(i) ? 1 : 0.3 }));
+        base = top;
+      });
+      const tx = sv("text", { x: x + bw / 2, y: H - 8, "text-anchor": "middle" }); tx.textContent = et; svg.append(tx);
+      const hit = sv("rect", { x: ml + banda * i, y: mt, width: banda, height: H - mt - mb, class: "hit", tabindex: 0 });
+      const mostrar = ev => mostrarTip(ev, et, [["", "Total", fmtN.format(tot[i])], ...series.map(s => [s.color, s.nombre, fmtN.format(s.valores[i])])]);
+      hit.addEventListener("pointermove", mostrar); hit.addEventListener("focus", mostrar);
+      hit.addEventListener("pointerleave", ocultarTip); hit.addEventListener("blur", ocultarTip);
+      svg.append(hit);
+    });
+    // etiqueta directa en el máximo
+    const iMax = tot.indexOf(Math.max(...tot));
+    const lx = ml + banda * iMax + banda / 2;
+    const lab = sv("text", { x: lx, y: y(tot[iMax]) - 6, "text-anchor": "middle", class: "val" }); lab.textContent = fmtC.format(tot[iMax]); svg.append(lab);
+    cont.replaceChildren(svg);
+  }
+
+  function barrasHorizontales(cont, items, color, etiquetaFin, nombreAria) {
+    const fila = 26, bh = 16, ml = 230, mr = 150, W = 680, H = items.length * fila + 6;
+    const max = Math.max(...items.map(d => d.valor), 1);
+    const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": nombreAria });
+    const x = v => ml + (W - ml - mr) * v / max;
+    svg.append(sv("line", { x1: ml, x2: ml, y1: 0, y2: H - 4, stroke: "var(--axis)", "stroke-width": 1 }));
+    items.forEach((d, i) => {
+      const y0 = i * fila + (fila - bh) / 2;
+      const nm = sv("text", { x: ml - 8, y: y0 + bh / 2 + 4, "text-anchor": "end", class: "lbl" });
+      nm.textContent = d.nombre.length > 36 ? d.nombre.slice(0, 35) + "…" : d.nombre; svg.append(nm);
+      const p = barraH(ml, x(d.valor), y0, bh); if (p) svg.append(sv("path", { d: p, fill: color, opacity: d.atenuado ? 0.35 : 1 }));
+      const v = sv("text", { x: x(d.valor) + 6, y: y0 + bh / 2 + 4, class: "val" }); v.textContent = etiquetaFin(d); svg.append(v);
+      const hit = sv("rect", { x: 0, y: i * fila, width: W, height: fila, class: "hit", tabindex: 0 });
+      const mostrar = ev => mostrarTip(ev, d.nombre, d.tip);
+      hit.addEventListener("pointermove", mostrar); hit.addEventListener("focus", mostrar);
+      hit.addEventListener("pointerleave", ocultarTip); hit.addEventListener("blur", ocultarTip);
+      svg.append(hit);
+    });
+    cont.replaceChildren(svg);
+  }
+
+  function tabla(cont, cabeceras, filasT, numericas = []) {
+    const t = el("table"), th = el("tr");
+    cabeceras.forEach((c, i) => th.append(el("th", numericas.includes(i) ? { class: "num" } : {}, c)));
+    const thead = el("thead"); thead.append(th); t.append(thead);
+    const tb = el("tbody");
+    filasT.forEach(f => { const tr = el("tr"); f.forEach((c, i) => { if (c instanceof Node) { const td = el("td"); td.append(c); tr.append(td); } else tr.append(el("td", numericas.includes(i) ? { class: "num" } : {}, c)); }); tb.append(tr); });
+    t.append(tb); cont.replaceChildren(t);
+  }
+
+  // ---------- KPI tiles ----------
+  const DEF = Object.fromEntries(D.kpis.map(k => [k.id, k]));
+  function tile(id, valor, delta) {
+    const k = DEF[id];
+    const div = el("div", { class: "kpi" });
+    div.append(el("div", { class: "label" }, k.nombre), el("div", { class: "valor" }, valor));
+    const d = el("div", { class: "delta" + (delta && delta.clase ? " " + delta.clase : "") }, delta ? delta.texto : " ");
+    div.append(d);
+    const dl = el("dl");
+    dl.append(el("dt", {}, "Definición"), el("dd", {}, k.definicion));
+    const fuente = el("dd"); fuente.append(el("code", {}, k.fuente));
+    dl.append(el("dt", {}, "Fuente"), fuente);
+    dl.append(el("dt", {}, "Actualizado"), el("dd", {}, k.actualizado));
+    div.append(dl);
+    return div;
+  }
+  function delta(actual, previo, tipo, mejor) {
+    if (previo === null || !isFinite(previo) || !isFinite(actual)) return { texto: "Sin período anterior comparable", clase: "" };
+    let cambio, texto;
+    let mostrado;
+    if (tipo === "pct") { cambio = 100 * (actual - previo); mostrado = cambio; }
+    else { cambio = previo ? (actual - previo) / previo : 0; mostrado = 100 * cambio; }
+    const sinCambio = Math.abs(mostrado) < 0.05;
+    const unidad = tipo === "pct" ? " pp" : " %";
+    texto = sinCambio ? `= sin cambio` : `${cambio > 0 ? "▲ +" : "▼ "}${fmt1.format(mostrado)}${unidad}`;
+    texto += " vs. período anterior de igual duración";
+    const clase = mejor === "neutral" || sinCambio ? "" : ((cambio > 0) === (mejor === "sube") ? "mejor" : "peor");
+    return { texto, clase };
+  }
+
+  // ---------- render ----------
+  function render() {
+    let desde = +fDesde.value, hasta = +fHasta.value;
+    if (desde > hasta) { [desde, hasta] = [hasta, desde]; fDesde.value = desde; fHasta.value = hasta; }
+    const n = hasta - desde + 1;
+    const rs = filtrar(desde, hasta);
+    const prev = desde - n >= 0 ? filtrar(desde - n, desde - 1) : null;
+    const k = kpis(rs), kp = prev ? kpis(prev) : null;
+    const reb = rebalanceo(desde, hasta);
+    const rebPrev = desde - n >= 0 ? rebalanceo(desde - n, desde - 1) : null;
+
+    $("alcance").textContent = `${M[desde].etiqueta} – ${M[hasta].etiqueta} · ${fmtN.format(k.viajes)} viajes en la selección`;
+    const cont = $("kpis"); cont.replaceChildren();
+    if (!k.viajes) { cont.append(el("div", { class: "kpi" }, "No hay viajes para esta combinación de filtros.")); }
+    cont.append(
+      tile("K1", fmtN.format(k.viajes), delta(k.viajes, kp && kp.viajes, "abs", "sube")),
+      tile("K2", pct(k.miembros), delta(k.miembros, kp && kp.miembros, "pct", "sube")),
+      tile("K3", fmt1.format(k.duracion) + " min", delta(k.duracion, kp && kp.duracion, "abs", "neutral")),
+      tile("K4", pct(k.electrica), delta(k.electrica, kp && kp.electrica, "pct", "neutral")),
+      tile("K5", pct(k.fuera), delta(k.fuera, kp && kp.fuera, "pct", "baja")),
+      tile("K6", fmtN.format(reb.criticas.length) + " estaciones", delta(reb.criticas.length, rebPrev && rebPrev.criticas.length, "abs", "baja")),
+    );
+
+    // mes (respeta zona/segmento/usuario, ignora el rango para mostrar contexto completo y marca el rango)
+    const todosMeses = filtrar(0, M.length - 1);
+    const porMes = M.map(() => ({ m: 0, c: 0 }));
+    for (const r of todosMeses) { porMes[r[ix.mes]].m += r[ix.viajes_miembro]; porMes[r[ix.mes]].c += r[ix.viajes] - r[ix.viajes_miembro]; }
+    columnasApiladas($("g-mes"), M.map(m => m.etiqueta), [
+      { nombre: "Miembros", color: cssVar("--s1"), valores: porMes.map(p => p.m) },
+      { nombre: "Casuales", color: cssVar("--s2"), valores: porMes.map(p => p.c) },
+    ], i => i >= desde && i <= hasta);
+    tabla($("t-mes"), ["Mes", "Miembros", "Casuales", "Total", "% casual"],
+      porMes.map((p, i) => [M[i].etiqueta, fmtN.format(p.m), fmtN.format(p.c), fmtN.format(p.m + p.c), pct(p.c / (p.m + p.c))]), [1, 2, 3, 4]);
+
+    // zona
+    const pz = new Map();
+    for (const r of rs) { const a = pz.get(r[ix.zona]) || { v: 0, m: 0 }; a.v += r[ix.viajes]; a.m += r[ix.viajes_miembro]; pz.set(r[ix.zona], a); }
+    const itZ = [...pz].map(([zi, a]) => ({ nombre: Z[zi].nombre, valor: a.v, casual: 1 - a.m / a.v,
+      tip: [["", "Viajes", fmtN.format(a.v)], ["", "% casual", pct(1 - a.m / a.v)], ["", "Macrozona", Z[zi].macrozona]] }))
+      .sort((a, b) => b.valor - a.valor);
+    barrasHorizontales($("g-zona"), itZ, cssVar("--s1"), d => `${fmtC.format(d.valor)} · ${pct(d.casual)} cas.`, "Viajes por zona de origen");
+    tabla($("t-zona"), ["Zona", "Viajes", "% casual"], itZ.map(d => [d.nombre, fmtN.format(d.valor), pct(d.casual)]), [1, 2]);
+
+    // segmento
+    const ps = new Map();
+    for (const r of rs) { const a = ps.get(r[ix.seg]) || { v: 0, m: 0 }; a.v += r[ix.viajes]; a.m += r[ix.viajes_miembro]; ps.set(r[ix.seg], a); }
+    const itS = [...ps].map(([si, a]) => ({ nombre: S[si].nombre, valor: a.v, casual: 1 - a.m / a.v, si,
+      atenuado: S[si].prioridad >= 99,
+      tip: [["", "Viajes", fmtN.format(a.v)], ["", "% casual", pct(1 - a.m / a.v)],
+            ["", "Acción", S[si].prioridad >= 99 ? "segmento retirado" : "prioridad " + S[si].prioridad]] }))
+      .sort((a, b) => (a.atenuado - b.atenuado) || (b.valor - a.valor));
+    barrasHorizontales($("g-seg"), itS, cssVar("--s1"), d => `${fmtC.format(d.valor)} · ${pct(d.casual)} cas.`, "Viajes por segmento");
+    tabla($("t-seg"), ["Segmento", "Viajes", "% casual"], itS.map(d => [d.nombre, fmtN.format(d.valor), pct(d.casual)]), [1, 2]);
+    tabla($("t-acc"), ["Prioridad", "Segmento", "Acción recomendada"],
+      [...S].sort((a, b) => a.prioridad - b.prioridad).map(s => [String(s.prioridad), s.nombre, s.accion]), [0]);
+
+    // rebalanceo
+    const u = D.umbral_rebalanceo;
+    $("sub-rebal").textContent = `Pico de la mañana (6–9 h): estaciones con al menos ${u.min_mov_dia} movimientos por día y un desbalance de ${Math.round(100 * u.balance_critico)} % o más entre llegadas y salidas. Se muestran las 6 que más se llenan y las 6 que más se vacían, por bicis netas que hay que mover cada mañana. No dependen de los filtros de segmento ni de usuario.`;
+    const estado = (b) => {
+      const s = el("span", { class: "estado" }); const dot = el("i", { class: "dot" });
+      const critico = Math.abs(b) >= u.balance_muy_critico;
+      dot.style.background = critico ? "var(--critical)" : "var(--warning)";
+      s.append(dot, document.createTextNode(critico ? "Crítico" : "Atención")); return s;
+    };
+    tabla($("t-rebal"), ["Estación", "Zona", "Tipología (AFM)", "Salidas 6–9 h", "Llegadas 6–9 h", "Bicis netas por mañana", "Desbalance", "Qué hacer", "Estado"],
+      [...reb.criticas.filter(x => x.bal > 0).slice(0, 6), ...reb.criticas.filter(x => x.bal < 0).slice(0, 6)].map(x => [x.est.nombre, Z[x.est.zona].nombre, x.est.tipologia, fmtN.format(x.s), fmtN.format(x.l),
+        (x.neto_dia > 0 ? "+" : "") + fmt1.format(x.neto_dia), pct(x.bal),
+        x.bal > 0 ? "Liberar docks antes de las 7 (se llena)" : "Reponer bicis antes de las 6 (se vacía)", estado(x.bal)]), [3, 4, 5, 6]);
+
+    // para decidir
+    const ul = $("decidir"); ul.replaceChildren();
+    const zc = [...pz].map(([zi, a]) => ({ zi, cas: a.v - a.m, sh: 1 - a.m / a.v })).sort((a, b) => b.cas - a.cas)[0];
+    if (zc) ul.append(el("li", {}, `Casuales: la zona con más viajes casuales es ${Z[zc.zi].nombre} (${fmtN.format(zc.cas)} viajes, ${pct(zc.sh)} de sus viajes). Es el primer lugar para la campaña de conversión a membresía.`));
+    const sc = itS.filter(d => !d.atenuado && d.valor > 0.03 * k.viajes).sort((a, b) => b.casual - a.casual)[0];
+    if (sc) ul.append(el("li", {}, `Segmento con más peso casual: ${sc.nombre} (${pct(sc.casual)}). Acción vigente: ${S[sc.si].accion}.`));
+    if (reb.criticas.length) {
+      const top = reb.criticas[0];
+      ul.append(el("li", {}, `Rebalanceo: ${reb.criticas.length} estaciones se vacían o se llenan cada mañana. La más exigente es ${top.est.nombre} (${top.neto_dia > 0 ? "acumula" : "pierde"} ≈${fmt1.format(Math.abs(top.neto_dia))} bicis netas entre 6 y 9 h).`));
+    }
+    ul.append(el("li", {}, `Calidad: ${D.calidad.texto}`));
+  }
+
+  // ---------- encabezado y pie ----------
+  const meta = $("meta");
+  const b1 = el("span", { class: "badge" }); const d1 = el("i", { class: "dot" });
+  d1.style.background = D.calidad.ok ? "var(--good)" : "var(--critical)";
+  b1.append(d1, document.createTextNode(D.calidad.ok ? "Calidad: reglas OK" : "Calidad: hay alertas"));
+  meta.append(el("span", {}, `Fuente: ${D.fuente}`), el("span", {}, `Datos: ${D.periodo}`), el("span", {}, `Gold actualizado: ${D.actualizado}`), b1);
+  $("pie").textContent = D.pie;
+  reset();
+})();
+</script>
+</body>
+</html>

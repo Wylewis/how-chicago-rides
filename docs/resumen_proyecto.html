@@ -1,0 +1,255 @@
+<title>Proyecto Divvy en corto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&display=swap">
+<style>
+/* Layout: una columna de lectura; filas "decisión | por qué" separadas solo por filetes; las franjas celestes y las estrellas rojas de la bandera de Chicago marcan la cabecera y los hitos */
+:root {
+  --paper: #F4F7F8;
+  --ink: #15212B;
+  --ink-2: #4A5966;
+  --rule: #D2DAE0;
+  --accent: #1A6987;
+  --sky: #5DB7DC;
+  --star: #C41230;
+  --f-display: "Source Serif 4", Charter, Georgia, "Times New Roman", serif;
+  --f-body: "IBM Plex Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0F161C; --ink: #E3E9ED; --ink-2: #9DABB7; --rule: #283540;
+    --accent: #74C5E3; --sky: #3B8DB2; --star: #FF5D71; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0F161C; --ink: #E3E9ED; --ink-2: #9DABB7; --rule: #283540;
+  --accent: #74C5E3; --sky: #3B8DB2; --star: #FF5D71; color-scheme: dark;
+}
+
+body { background: var(--paper); color: var(--ink); font: 400 16px/1.6 var(--f-body); }
+.page {
+  max-width: 50rem; margin: 0 auto;
+  padding-block: 2.75rem 4rem;
+  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-right: max(20px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 3rem;
+}
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; }
+p { margin: 0; }
+code { font-family: var(--f-mono); font-size: 0.86em; color: var(--ink-2); }
+.measure { max-width: 66ch; }
+
+/* Cabecera */
+.masthead { display: flex; flex-direction: column; gap: 1.1rem; }
+.stripes { display: flex; flex-direction: column; gap: 5px; margin-bottom: 0.4rem; }
+.stripes span { display: block; height: 4px; background: var(--sky); }
+.eyebrow { font: 500 0.78rem/1.3 var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
+h1 { font-size: clamp(2.1rem, 5vw, 3rem); font-weight: 700; line-height: 1.08; letter-spacing: -0.01em; }
+.lead { font-size: 1.14rem; line-height: 1.55; max-width: 62ch; }
+.figures { display: flex; flex-wrap: wrap; gap: 0.75rem 2.75rem; margin: 0.6rem 0 0; }
+.figures div { display: flex; flex-direction: column-reverse; }
+.figures dd { margin: 0; font: 600 1.85rem/1.1 var(--f-display); font-variant-numeric: tabular-nums; color: var(--accent); }
+.figures dt { font-size: 0.82rem; color: var(--ink-2); }
+
+/* Secciones */
+section { display: flex; flex-direction: column; gap: 1.1rem; }
+h2 { font-size: 1.6rem; font-weight: 600; line-height: 1.2; }
+.intro { color: var(--ink-2); max-width: 66ch; }
+
+/* Hitos del enunciado */
+.hitos { display: flex; flex-direction: column; }
+.hito { display: grid; grid-template-columns: 12.5rem 1fr; gap: 0.3rem 1.75rem; padding-block: 0.95rem; border-top: 1px solid var(--rule); }
+.hito:last-child { border-bottom: 1px solid var(--rule); }
+.hito h3 { font-size: 1.12rem; font-weight: 600; line-height: 1.3; display: flex; gap: 0.5rem; align-items: baseline; }
+.hito .peso { display: block; font: 400 0.78rem/1.4 var(--f-mono); color: var(--ink-2); margin-top: 0.25rem; }
+.hito .q { font-style: italic; }
+.hito .body { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
+.star { width: 0.8em; height: 0.8em; flex: none; color: var(--star); fill: currentColor; position: relative; top: 0.05em; }
+
+/* Flujo */
+.flow { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(7.6rem, 1fr)); gap: 1rem 0.9rem; }
+.flow li { border-top: 3px solid var(--accent); padding-top: 0.6rem; display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+.flow .n { font: 500 0.74rem/1 var(--f-mono); color: var(--ink-2); }
+.flow b { font: 600 1rem/1.3 var(--f-display); }
+.flow span:last-child { font-size: 0.84rem; line-height: 1.45; color: var(--ink-2); }
+.gov { border-top: 1px dashed var(--ink-2); padding-top: 0.55rem; font-size: 0.9rem; color: var(--ink-2); }
+.gov b { color: var(--ink); font-weight: 600; }
+
+/* Filas de dos columnas: herramientas y decisiones */
+.rows { display: flex; flex-direction: column; }
+.row { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 0.35rem 1.75rem; padding-block: 0.8rem; border-top: 1px solid var(--rule); }
+.rows .row:last-child { border-bottom: 1px solid var(--rule); }
+.row > * { min-width: 0; }
+.row .k { font-weight: 500; line-height: 1.45; }
+.row .k small { display: block; font-size: 0.84rem; font-weight: 400; color: var(--ink-2); margin-top: 0.15rem; }
+.row .v { line-height: 1.55; }
+.row.head { padding-block: 0 0.4rem; border-top: 0; font: 500 0.74rem/1.3 var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
+.tools .row { grid-template-columns: 11rem minmax(0, 1fr); }
+.tools .k { font-family: var(--f-display); font-weight: 600; font-size: 1.02rem; }
+
+.group { display: flex; flex-direction: column; gap: 0.6rem; }
+.group h3 { font-size: 1.15rem; font-weight: 600; display: flex; gap: 0.5rem; align-items: baseline; }
+
+/* Listas cortas */
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.55rem; max-width: 66ch; }
+.list li { display: grid; grid-template-columns: 1.1rem 1fr; }
+.list li::before { content: ""; width: 0.6rem; height: 2px; background: var(--accent); margin-top: 0.78em; }
+.num { font-variant-numeric: tabular-nums; font-weight: 600; }
+
+footer { border-top: 1px solid var(--rule); padding-top: 1.1rem; font-size: 0.9rem; color: var(--ink-2); max-width: 66ch; }
+
+@media (max-width: 640px) {
+  .page { gap: 2.4rem; padding-block: 2rem 3rem; }
+  .hito, .row, .tools .row { grid-template-columns: 1fr; }
+  .row.head { display: none; }
+  .decisiones .row .v::before { content: "Por qué · "; font: 500 0.72rem/1 var(--f-mono); letter-spacing: 0.05em; text-transform: uppercase; color: var(--accent); }
+  .figures { gap: 0.75rem 1.75rem; }
+  .figures dd { font-size: 1.55rem; }
+}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="estrella" viewBox="0 0 20 20"><polygon points="10,0 12.1,6.36 18.66,5 14.2,10 18.66,15 12.1,13.64 10,20 7.9,13.64 1.34,15 5.8,10 1.34,5 7.9,6.36"/></symbol>
+</svg>
+
+<main class="page">
+
+  <header class="masthead">
+    <div class="stripes" aria-hidden="true"><span></span><span></span></div>
+    <p class="eyebrow">Proyecto integrador · Ingeniería de Datos · Divvy Chicago, nov 2025 a oct 2026</p>
+    <h1>Proyecto Divvy en corto</h1>
+    <p class="lead">Una empresa de bicicletas compartidas quiere saber quién usa el servicio, dónde y para qué, y decidir qué hacer con cada grupo. El proyecto arma toda la cadena con datos reales: descarga un año de viajes, los limpia y guarda en un lakehouse, encuentra zonas y tipos de viaje, y entrega el resultado a la gerencia en un panel, con reglas de gobierno para sostenerlo.</p>
+    <dl class="figures">
+      <div><dt>viajes crudos</dt><dd>6,3 M</dd></div>
+      <div><dt>meses de datos</dt><dd>12</dd></div>
+      <div><dt>cuadernos ejecutados</dt><dd>11</dd></div>
+      <div><dt>de punta a punta</dt><dd>24 min</dd></div>
+    </dl>
+  </header>
+
+  <section aria-labelledby="pedido">
+    <h2 id="pedido">Qué pedía el enunciado</h2>
+    <p class="intro">Tres hitos, cada uno con una pregunta de negocio, y una rúbrica de 11 criterios. En cada hito el criterio que más pesa premia justificar las decisiones, no solo que la técnica funcione. Por eso cada cuaderno explica por qué se eligió cada parámetro.</p>
+    <div class="hitos">
+      <div class="hito">
+        <h3><svg class="star" aria-hidden="true"><use href="#estrella"/></svg><span>1 · Segmentación<span class="peso">40 % de la nota</span></span></h3>
+        <div class="body">
+          <p class="q">¿Qué tipos de usuarios y qué zonas de la ciudad se comportan distinto?</p>
+          <p>Clustering espacial con DBSCAN y OPTICS frente a K-Means, clustering en Spark MLlib sobre todos los datos, ACM, AFM, y un nombre y una acción concreta para cada segmento.</p>
+        </div>
+      </div>
+      <div class="hito">
+        <h3><svg class="star" aria-hidden="true"><use href="#estrella"/></svg><span>2 · Almacenamiento analítico<span class="peso">40 % de la nota</span></span></h3>
+        <div class="body">
+          <p class="q">¿Cómo consume la gerencia estos datos de forma confiable?</p>
+          <p>Lakehouse bronze, silver y gold con Delta; modelo estrella con <code>dim_segmento</code> como SCD tipo 2; consultas OLAP; un panel con al menos 4 indicadores y filtros.</p>
+        </div>
+      </div>
+      <div class="hito">
+        <h3><svg class="star" aria-hidden="true"><use href="#estrella"/></svg><span>3 · Arquitectura y gobierno<span class="peso">20 % de la nota</span></span></h3>
+        <div class="body">
+          <p class="q">¿Cómo se vuelve una plataforma que la empresa pueda sostener?</p>
+          <p>Un diagrama de referencia de punta a punta (incluido GPS en streaming) y el gobierno de datos: catálogo, linaje, responsables, incidentes y cambios.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="flujo">
+    <h2 id="flujo">Cómo fluyen los datos</h2>
+    <ol class="flow">
+      <li><span class="n">1</span><b>Descarga</b><span>12 zips de Divvy y un manifiesto con el SHA-256 de cada uno</span></li>
+      <li><span class="n">2</span><b>Bronze</b><span>El dato crudo tal como llega, sin modificar</span></li>
+      <li><span class="n">3</span><b>Silver</b><span>Tipos correctos, 9 reglas de calidad y cuarentena</span></li>
+      <li><span class="n">4</span><b>Segmentación</b><span>Zonas, segmentos de viaje, ACM y AFM</span></li>
+      <li><span class="n">5</span><b>Gold</b><span>Modelo estrella y tablas agregadas</span></li>
+      <li><span class="n">6</span><b>Consumo</b><span>Consultas OLAP y panel para la gerencia</span></li>
+    </ol>
+    <p class="gov"><b>Gobierno en todas las etapas:</b> catálogo, linaje, responsables y controles entre capas.</p>
+  </section>
+
+  <section aria-labelledby="herramientas">
+    <h2 id="herramientas">Con qué se hizo y por qué</h2>
+    <p class="intro">Todo corre en una laptop. Así no hay costos de nube y quien corrija puede reproducirlo con un solo comando.</p>
+    <div class="rows tools">
+      <div class="row"><p class="k">Datos de Divvy<small>la fuente</small></p><p class="v">Son públicos y reales, y traen coordenadas, tipo de usuario (miembro o casual) y bici eléctrica. Un año completo permite comparar invierno y verano, y el volumen se procesa entero en una laptop.</p></div>
+      <div class="row"><p class="k">PySpark 3.5<small>procesar y entrenar</small></p><p class="v">La rúbrica pide MLlib sobre el dataset completo, no una muestra. El mismo código corre en un clúster sin cambios.</p></div>
+      <div class="row"><p class="k">Delta Lake 3.3<small>guardar las tres capas</small></p><p class="v">Trae lo que pide la rúbrica: versiones con <i>time travel</i> y <code>RESTORE</code>, <code>MERGE</code> para la SCD2 y <code>OPTIMIZE</code> para juntar archivos chicos.</p></div>
+      <div class="row"><p class="k">scikit-learn<small>zonas de la ciudad</small></p><p class="v">DBSCAN y OPTICS trabajan sobre unas mil estaciones, que entran en memoria. Spark MLlib no trae ninguno de los dos.</p></div>
+      <div class="row"><p class="k">prince<small>ACM y AFM</small></p><p class="v">Implementa los dos análisis en Python y da las contribuciones y coordenadas que hay que interpretar.</p></div>
+      <div class="row"><p class="k">Jupyter y jupytext<small>los cuadernos</small></p><p class="v">Los <code>.ipynb</code> se entregan ejecutados, con salidas y figuras como evidencia. El <code>.py</code> gemelo es la fuente legible.</p></div>
+      <div class="row"><p class="k">uv y <code>SEED = 42</code><small>reproducibilidad</small></p><p class="v">Versiones fijadas, una sola semilla y muestras por hash de <code>ride_id</code>: otra persona obtiene los mismos números con <code>run_pipeline.sh</code>.</p></div>
+      <div class="row"><p class="k">HTML y JavaScript<small>el panel</small></p><p class="v">Un solo archivo con los datos adentro. Se abre en cualquier navegador, sin servidor ni licencias de Power BI o Tableau.</p></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="decisiones" class="decisiones">
+    <h2 id="decisiones">Decisiones clave</h2>
+
+    <div class="group">
+      <h3><svg class="star" aria-hidden="true"><use href="#estrella"/></svg>Hito 1 · Segmentación</h3>
+      <div class="rows">
+        <div class="row head" aria-hidden="true"><span>Decisión</span><span>Por qué</span></div>
+        <div class="row"><p class="k">Zonas con OPTICS, no con K-Means ni con un DBSCAN de un solo radio.</p><p class="v">La densidad de estaciones cambia mucho entre el centro y la periferia. DBSCAN con un único <i>eps</i> da una zona gigante o un 55 % de ruido. K-Means fuerza zonas redondas: parte 4 de los 14 núcleos y estira el radio p95 a 7,8 km, contra 3,3 km de OPTICS.</p></div>
+        <div class="row"><p class="k"><code>minPts = 6</code> y <code>eps ≈ 1,2 km</code> salen del gráfico de k-distancia.</p><p class="v">La rúbrica castiga los valores por defecto. El codo de la curva marca la distancia a partir de la cual una estación deja de tener vecinas cerca.</p></div>
+        <div class="row"><p class="k">El ruido se conserva como borde, periferia y estaciones aisladas.</p><p class="v">Son estaciones reales con el 37 % de los viajes. Descartarlas dejaría barrios enteros fuera del análisis.</p></div>
+        <div class="row"><p class="k">Bisecting K-Means sobre los 6,1 M de viajes.</p><p class="v">Es la opción de la rúbrica que escala en Spark. Gaussian Mixture no sirve con variables binarias como fin de semana o ida y vuelta: la varianza tiende a cero.</p></div>
+        <div class="row"><p class="k">Duración y distancia en logaritmo; la hora como seno y coseno.</p><p class="v">Las duraciones tienen una cola muy larga. Con la hora en un círculo, las 23 h quedan cerca de las 0 h.</p></div>
+        <div class="row"><p class="k">k = 8, elegido con una regla escrita de antemano.</p><p class="v">Silueta, Davies-Bouldin, Calinski-Harabasz e inercia no coinciden. La regla (k entre 4 y 8, ningún grupo menor al 2 %, mejor puesto promedio) evita elegir la métrica que convenga.</p></div>
+        <div class="row"><p class="k">ACM: las categorías de menos del 2 % se fusionan o se reparten.</p><p class="v">Si no, forman un eje propio que describe a unos pocos viajes. Los perfiles se validan con <i>lift</i> sobre todos los datos y se estratifica para no confundir asociación con causa.</p></div>
+        <div class="row"><p class="k">AFM por estación con tres grupos (cuándo, quién, dónde), cada uno con peso 1/λ₁.</p><p class="v">Sin ese peso, el grupo con más variables o más correlacionadas domina el resultado.</p></div>
+        <div class="row"><p class="k">Cada segmento termina en una acción con impacto bajo, base y alto.</p><p class="v">No hay datos financieros de Divvy. Los supuestos (tarifas, tasa de conversión) quedan escritos en <code>config.py</code> para discutirlos o cambiarlos.</p></div>
+      </div>
+    </div>
+
+    <div class="group">
+      <h3><svg class="star" aria-hidden="true"><use href="#estrella"/></svg>Hito 2 · Almacenamiento analítico</h3>
+      <div class="rows">
+        <div class="row head" aria-hidden="true"><span>Decisión</span><span>Por qué</span></div>
+        <div class="row"><p class="k">Bronze guarda todo como texto, con el archivo de origen y la hora de carga.</p><p class="v">Si Divvy cambia un formato, la carga no se rompe ni pierde filas, y cada fila se rastrea hasta su zip.</p></div>
+        <div class="row"><p class="k">Silver manda a cuarentena en vez de borrar.</p><p class="v">Lo descartado queda a la vista y se puede auditar: el 2,5 %, casi todo viajes de menos de 60 segundos.</p></div>
+        <div class="row"><p class="k">Los viajes sin estación de destino (20 %) se conservan.</p><p class="v">Son sobre todo bicis eléctricas. Borrarlos sesgaría el análisis contra la eléctrica y la periferia, así que se ubican en su zona por coordenadas.</p></div>
+        <div class="row"><p class="k"><code>OPTIMIZE</code> (238 a 12 archivos) y <code>RESTORE</code> tras un incidente simulado.</p><p class="v">Son los dos usos de Delta que pide la rúbrica para el nivel sobresaliente.</p></div>
+        <div class="row"><p class="k">Grano de la tabla de hechos: un viaje.</p><p class="v">Es el nivel más fino, así que admite cualquier agregación. Las tablas resumidas para el panel se calculan aparte.</p></div>
+        <div class="row"><p class="k">Una sola <code>dim_estacion</code> con dos roles, origen y destino.</p><p class="v">Evita duplicar la tabla. Dos vistas dan a cada rol sus propios nombres de columna, y los viajes fuera de estación apuntan a una fila especial por zona en vez de quedar vacíos.</p></div>
+        <div class="row"><p class="k"><code>dim_segmento</code> como SCD tipo 2 con <code>MERGE</code>.</p><p class="v">Al recalcular los segmentos, el informe del primer trimestre queda idéntico. Con una SCD tipo 1 cambiarían 3.405 viajes.</p></div>
+        <div class="row"><p class="k">El desbalance de estaciones se mide de 6 a 9 h.</p><p class="v">En el día completo las salidas y llegadas se compensan y no aparecía ninguna estación. En la mañana aparecen 115, que son las que hay que rebalancear.</p></div>
+      </div>
+    </div>
+
+    <div class="group">
+      <h3><svg class="star" aria-hidden="true"><use href="#estrella"/></svg>Hito 3 · Arquitectura y gobierno</h3>
+      <div class="rows">
+        <div class="row head" aria-hidden="true"><span>Decisión</span><span>Por qué</span></div>
+        <div class="row"><p class="k">El diagrama separa lo construido de lo propuesto.</p><p class="v">El streaming de GPS, el orquestador y el catálogo central no se construyeron, y presentarlos como hechos sería engañoso. También se marcan los puntos únicos de falla y cómo escala cada pieza.</p></div>
+        <div class="row"><p class="k">El catálogo vive en un único archivo YAML.</p><p class="v">De ahí salen los comentarios de las tablas Delta y el <code>catalogo.md</code>, así la documentación no se separa del dato.</p></div>
+        <div class="row"><p class="k">Linaje del indicador K2 (% de miembros) con conteos en cada capa.</p><p class="v">Muestra dónde cambia el número desde el zip hasta el panel.</p></div>
+        <div class="row"><p class="k">Owner y steward por dominio, RACI, proceso de incidentes y de cambios.</p><p class="v">Cada regla de calidad tiene un responsable. Por ejemplo, si Divvy reemplaza un archivo, el control de SHA-256 frena la carga.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="resultados">
+    <h2 id="resultados">Qué salió</h2>
+    <ul class="list">
+      <li><span><span class="num">14</span> zonas densas (Loop, Lakeview, Wicker Park, Hyde Park, entre otras) concentran el <span class="num">63 %</span> de los viajes.</span></li>
+      <li><span><span class="num">8</span> segmentos de viaje, encabezados por el <i>commute</i> matutino corto (<span class="num">25 %</span>). Aparecen los mismos 8 con datos hasta julio y con el año completo.</span></li>
+      <li><span><span class="num">5</span> tipos de estación: centro laboral, residencial, urbana mixta, recreativa o turística, y periférica.</span></li>
+      <li><span>Las dos acciones prioritarias son convertir en miembros a los casuales del Loop y ofrecer una membresía con minutos de bici eléctrica. Suman unos <span class="num">220.000 USD</span> al año en el escenario base.</span></li>
+      <li><span>Un panel con 6 indicadores que coinciden con la tabla de hechos: el <span class="num">64,7 %</span> de los viajes es de miembros y el <span class="num">71,3 %</span> se hace en bici eléctrica.</span></li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="limites">
+    <h2 id="limites">Lo que no cubre</h2>
+    <ul class="list">
+      <li><span>Los datos son anónimos, así que los segmentos describen viajes, no personas.</span></li>
+      <li><span>Los montos en USD dependen de supuestos. Las acciones se proponen como pilotos con grupo de control para medir el efecto real.</span></li>
+      <li><span>La ingesta en streaming está diseñada en el diagrama, pero no construida.</span></li>
+    </ul>
+  </section>
+
+  <footer>Para el detalle: el <code>README.md</code> lleva cada criterio de la rúbrica a su evidencia, los cuadernos <code>01</code> a <code>11</code> muestran cada paso y el panel está en <code>panel/panel_gerencia.html</code>. Todo se regenera con <code>./run_pipeline.sh</code>.</footer>
+
+</main>

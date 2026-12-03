@@ -1,0 +1,1 @@
+{"class":"org.apache.spark.ml.clustering.BisectingKMeansModel","timestamp":1795884353776,"sparkVersion":"3.5.10","uid":"BisectingKMeans_02c1436aec9f","paramMap":{"seed":42,"maxIter":20,"k":8},"defaultParamMap":{"seed":927118906618004928,"distanceMeasure":"euclidean","predictionCol":"prediction","maxIter":20,"k":4,"featuresCol":"features","minDivisibleClusterSize":1.0}}

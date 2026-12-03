@@ -1,0 +1,10 @@
+A,B,P(B),P(B | A),lift
+usuario = Casual,dia = Fin de semana,31.5,41.1,1.3033749850522425
+usuario = Casual,duracion = 20-45 min,14.5,18.1,1.249286368631165
+usuario = Miembro,franja = Pico mañana (6-9),16.9,20.2,1.1946743366448773
+bici = Eléctrica,distancia = > 4 km,14.4,15.3,1.0637333425557665
+bici = Clásica,destino = Destino estación,79.4,99.7,1.256138267994068
+ida_vuelta = Ida y vuelta,usuario = Casual,35.3,63.8,1.8076287606055599
+temporada = Verano,usuario = Casual,35.3,40.2,1.139488512411016
+macrozona = Origen Centro,usuario = Casual,35.3,34.7,0.9820730342444008
+macrozona = Origen Sur,bici = Eléctrica,71.3,66.8,0.9364765520153715

@@ -1,0 +1,1 @@
+{"class":"org.apache.spark.mllib.clustering.BisectingKMeansModel","version":"3.0","rootId":-1,"distanceMeasure":"euclidean","trainingCost":1.938862127586001E7}

@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Inteligencia de movilidad para bicicletas compartidas · Informe final</title>
+<style>
+@page {
+  size: Letter;
+  margin: 24mm 24mm 22mm 24mm;
+  @top-left { content: "Inteligencia de movilidad para bicicletas compartidas"; font: 8pt "Helvetica Neue", Helvetica, sans-serif; color: #8a8f98; letter-spacing: .02em; }
+  @top-right { content: "Informe final · Ingeniería de Datos"; font: 8pt "Helvetica Neue", Helvetica, sans-serif; color: #8a8f98; }
+  @bottom-right { content: counter(page); font: 9pt "Helvetica Neue", Helvetica, sans-serif; color: #4a4f57; }
+}
+@page :first { @top-left { content: none } @top-right { content: none } @bottom-right { content: none } }
+
+:root { --tinta: #1c1f24; --suave: #4a4f57; --gris: #8a8f98; --filete: #c9cdd3; --acento: #1f3a5f; }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; font: 10.3pt/1.52 "Helvetica Neue", Helvetica, Arial, sans-serif; color: var(--tinta); hyphens: auto; -webkit-hyphens: auto; }
+p { margin: 0 0 7pt; text-align: justify; orphans: 3; widows: 3; }
+em { font-style: italic; }
+code { font: 8.8pt "Menlo", "SF Mono", monospace; color: #2b3a52; }
+a { color: inherit; text-decoration: none; }
+
+/* Carátula */
+.caratula { height: 229mm; display: flex; flex-direction: column; page-break-after: always; }
+.car-inst { font: 600 9.5pt "Helvetica Neue", sans-serif; letter-spacing: .18em; text-transform: uppercase; color: var(--suave); text-align: center; margin-top: 6mm; }
+.car-curso { font: 11pt "Helvetica Neue", sans-serif; color: var(--suave); text-align: center; margin-top: 3mm; }
+.car-centro { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+.car-tipo { font: 600 9pt "Helvetica Neue", sans-serif; letter-spacing: .2em; text-transform: uppercase; color: var(--acento); margin-bottom: 9mm; }
+.car-titulo { font: 700 27pt/1.15 Charter, "Bitstream Charter", Georgia, serif; margin: 0 0 6mm; max-width: 150mm; color: var(--tinta); }
+.car-sub { font: italic 13pt/1.4 Charter, Georgia, serif; color: var(--suave); max-width: 135mm; }
+.car-filete { width: 28mm; border-top: 1.2pt solid var(--acento); margin: 10mm auto 0; }
+.car-pie { display: flex; justify-content: space-between; align-items: flex-end; font: 10pt/1.5 "Helvetica Neue", sans-serif; color: var(--suave); }
+.car-pie strong { color: var(--tinta); font-weight: 600; }
+
+/* Índice */
+.indice { page-break-after: always; }
+.indice h1 { margin-top: 0; }
+.toc { list-style: none; margin: 0; padding: 0; }
+.toc li { display: flex; align-items: baseline; gap: 6pt; padding: 0.7pt 0; font-size: 9.8pt; line-height: 1.32; }
+.toc li.n1 { font-weight: 600; margin-top: 3.5pt; }
+.toc li.n2 { padding-left: 16pt; color: var(--suave); }
+.toc .tt { white-space: nowrap; }
+.toc .puntos { flex: 1; border-bottom: .6pt dotted #b6bbc2; transform: translateY(-3pt); }
+.toc .pg { min-width: 14pt; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Títulos */
+h1 { font: 700 19pt/1.2 Charter, Georgia, serif; margin: 0 0 12pt; color: var(--tinta); break-after: avoid; hyphens: manual; -webkit-hyphens: manual; }
+h2, h3, .car-titulo, .car-sub, .cap, th { hyphens: manual; -webkit-hyphens: manual; }
+h1 .num { color: var(--acento); margin-right: 8pt; }
+.sec { break-before: page; }
+h2 { font: 700 13pt/1.25 Charter, Georgia, serif; margin: 15pt 0 6pt; break-after: avoid; }
+h2 .num { color: var(--acento); margin-right: 6pt; }
+h3 { font: 600 10.3pt/1.3 "Helvetica Neue", sans-serif; margin: 11pt 0 4pt; break-after: avoid; color: var(--tinta); }
+.ceja { font: 600 8pt "Helvetica Neue", sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--acento); margin: 0 0 5pt; }
+
+/* Síntesis, cifras, listas */
+.sintesis { border-left: 2pt solid var(--acento); padding: 1pt 0 1pt 11pt; margin: 4pt 0 12pt; }
+.sintesis p { font: 10.5pt/1.5 Charter, Georgia, serif; text-align: left; }
+.cifras { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10pt; margin: 8pt 0 14pt; padding: 9pt 0; border-top: .6pt solid var(--filete); border-bottom: .6pt solid var(--filete); }
+.cifra .v { font: 700 18pt/1.1 Charter, Georgia, serif; color: var(--acento); }
+.cifra .l { font-size: 8.4pt; line-height: 1.35; color: var(--suave); margin-top: 3pt; }
+ol.recs { margin: 4pt 0 8pt; padding-left: 16pt; }
+ol.recs li { margin-bottom: 5pt; text-align: justify; }
+ul { margin: 2pt 0 8pt; padding-left: 15pt; }
+ul li { margin-bottom: 3pt; text-align: justify; }
+
+/* Tablas: solo filetes horizontales */
+.tabla { margin: 10pt 0 12pt; break-inside: avoid; }
+.cap { font: 600 8.8pt/1.35 "Helvetica Neue", sans-serif; margin-bottom: 4pt; color: var(--tinta); }
+.cap span { color: var(--acento); }
+table { width: 100%; border-collapse: collapse; font-size: 8.7pt; line-height: 1.38; }
+thead th { text-align: left; font-weight: 600; padding: 4pt 6pt 4pt 0; border-top: 1pt solid var(--tinta); border-bottom: .6pt solid var(--tinta); vertical-align: bottom; }
+tbody td { padding: 3.6pt 6pt 3.6pt 0; border-bottom: .4pt solid #dde0e4; vertical-align: top; }
+tbody tr:last-child td { border-bottom: 1pt solid var(--tinta); }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.dest td { font-weight: 600; }
+.fuente { font-size: 7.8pt; color: var(--gris); margin-top: 3pt; text-align: left; }
+
+/* Figuras */
+.fig { margin: 10pt 0 13pt; break-inside: avoid; }
+.fig img { display: block; width: 100%; height: auto; }
+.fig.media img { width: 72%; margin: 0 auto; }
+.fig.angosta img { width: 58%; margin: 0 auto; }
+.fig svg { display: block; width: 100%; height: auto; }
+
+/* Ecuaciones */
+.ecu { display: flex; align-items: center; margin: 7pt 0 9pt; break-inside: avoid; }
+.ecu .ex { flex: 1; text-align: center; font: italic 11pt Charter, Georgia, serif; }
+.ecu .ex .r { font-style: normal; }
+.ecu .en { font: 9pt "Helvetica Neue", sans-serif; color: var(--suave); }
+
+/* Página apaisada para el diagrama */
+.girada { break-before: page; break-after: page; position: relative; width: 168mm; height: 226mm; overflow: hidden; }
+.girada-in { position: absolute; left: -27mm; top: 31mm; width: 222mm; height: 164mm; transform: rotate(-90deg); }
+.girada-in .fig { margin: 0; }
+.girada-in img { width: 222mm; height: 146mm; object-fit: contain; }
+
+.dos { display: grid; grid-template-columns: 1fr 1fr; gap: 14pt; }
+.refs p { padding-left: 18pt; text-indent: -18pt; text-align: left; font-size: 9.3pt; margin-bottom: 5pt; }
+.nota { font-size: 8.8pt; color: var(--suave); }
+.evitar { break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<!-- ============ CARÁTULA ============ -->
+<section class="caratula">
+  <div class="car-inst">Ingeniería de Datos</div>
+  <div class="car-curso">Proyecto integrador</div>
+  <div class="car-centro">
+    <div class="car-tipo">Informe final</div>
+    <h1 class="car-titulo">Inteligencia de movilidad para bicicletas compartidas</h1>
+    <div class="car-sub">Segmentación, almacenamiento analítico, arquitectura y gobierno de datos con un año de viajes de Divvy (Chicago, noviembre de 2025 a octubre de 2026)</div>
+    <div class="car-filete"></div>
+  </div>
+  <div class="car-pie">
+    <div>Presentado por<br><strong>Diego Lewensztain</strong></div>
+    <div style="text-align:right">Diciembre de 2026</div>
+  </div>
+</section>
+
+<!-- ============ ÍNDICE ============ -->
+<section class="indice">
+  <h1>Índice</h1>
+  <ul class="toc" id="toc"></ul>
+</section>
+
+<!-- ============ RESUMEN EJECUTIVO ============ -->
+<section class="sec" id="s-resumen">
+<h1 data-toc="1">Resumen ejecutivo</h1>
+<div class="sintesis">
+<p>Con los datos públicos de Divvy, el sistema de bicicletas compartidas de Chicago, se construyó una plataforma de datos de punta a punta: desde la descarga verificada de 6,3 millones de registros hasta un panel para la gerencia y una lista priorizada de acciones comerciales y operativas. El trabajo responde tres preguntas de negocio: qué zonas y qué tipos de uso se comportan distinto, cómo consume la gerencia esa información de forma confiable y cómo se sostiene la solución como plataforma.</p>
+</div>
+
+<div class="cifras">
+  <div class="cifra"><div class="v">6,13 M</div><div class="l">viajes analizados tras aplicar 9 reglas de calidad (97,5 % de los registros)</div></div>
+  <div class="cifra"><div class="v">14</div><div class="l">zonas densas halladas con OPTICS: 55 % de las estaciones y 63 % de los viajes</div></div>
+  <div class="cifra"><div class="v">8</div><div class="l">tipos de viaje obtenidos con Bisecting K-Means sobre el conjunto completo</div></div>
+  <div class="cifra"><div class="v">40,7 %</div><div class="l">de los viajes casuales de días laborables tiene patrón de ida y vuelta al trabajo</div></div>
+</div>
+
+<h3>Principales hallazgos</h3>
+<ul>
+<li><strong>La red tiene densidades muy distintas.</strong> Ningún radio único de DBSCAN sirve para el centro y la periferia a la vez, y K-Means parte 4 de las 14 zonas reales. OPTICS separa núcleos de distinta densidad y permite leer el ruido como información.</li>
+<li><strong>El uso se organiza en ocho tipos de viaje</strong>, desde el trayecto corto de la mañana (25 % de los viajes, mayoría de miembros) hasta el paseo de ida y vuelta (2,6 %, 63 % casual). El ACM y el AFM confirman los mismos perfiles con técnicas y unidades de análisis distintas.</li>
+<li><strong>Hay casuales que ya se comportan como miembros.</strong> En días laborables, el 40,7 % de los viajes casuales coincide en horario y forma con un viaje al trabajo, y el Loop concentra el 43 % de ellos.</li>
+<li><strong>Los datos publicados son trazables y estables.</strong> Cada diferencia de filas entre capas está explicada por una regla, el panel coincide con la tabla de hechos y el SCD tipo 2 evita que un informe ya entregado cambie al recalcular los segmentos.</li>
+</ul>
+
+<h3>Recomendaciones</h3>
+<ol class="recs">
+<li><strong>Probar dos pilotos de conversión a membresía con grupo de control:</strong> una oferta al desbloquear la bici en el Loop entre las 16 y las 19 h, y un plan con minutos de bici eléctrica para los regresos largos desde el centro. En el escenario medio suman unos 222.000 USD al año.</li>
+<li><strong>Lanzar el pase de fin de semana en primavera</strong>, antes del pico de uso casual, y reservar las estaciones turísticas para esa oferta y no para la membresía.</li>
+<li><strong>Evaluar más bicis eléctricas y puntos sin estación en los barrios</strong> como inversión de cobertura (27.000 a 200.000 USD al año).</li>
+<li><strong>Medir el rebalanceo de la mañana por retención de miembros</strong>, no por ingresos directos: 115 estaciones quedan vacías o llenas entre las 6 y las 9 h.</li>
+<li><strong>Llevar la plataforma a producción</strong> con almacenamiento en la nube, un orquestador con alertas e ingesta en tiempo real.</li>
+</ol>
+</section>
+
+<!-- ============ 1. INTRODUCCIÓN ============ -->
+<section class="sec" id="s-intro">
+<h1 data-toc="1"><span class="num">1</span>Introducción</h1>
+
+<h2 data-toc="2" id="s-1-1"><span class="num">1.1</span>Contexto y problema</h2>
+<p>Los sistemas de bicicletas compartidas generan un registro por cada viaje: dónde y cuándo empieza y termina, con qué tipo de bicicleta y si quien viaja es miembro con membresía anual o usuario casual que paga por viaje o por día. Ese registro, acumulado durante un año, describe cómo se mueve una parte de la ciudad, pero en su forma original no responde preguntas de negocio: hay que limpiarlo, organizarlo, agruparlo y ponerlo al alcance de quien decide.</p>
+<p>El proyecto toma el caso de bicicletas compartidas, hilo conductor del curso, y lo resuelve con datos públicos reales. El desafío es doble. Por un lado, analítico: encontrar estructura en millones de viajes y en cientos de estaciones con técnicas adecuadas a cada tipo de dato. Por otro, de ingeniería: construir un flujo reproducible, auditable y escalable que entregue cifras confiables a la gerencia y que pueda operar como una plataforma.</p>
+
+<h2 data-toc="2" id="s-1-2"><span class="num">1.2</span>Objetivos</h2>
+<p>El trabajo se organiza en tres hitos, cada uno guiado por una pregunta de negocio:</p>
+<div class="tabla">
+<div class="cap"><span>Tabla 1.</span> Hitos del proyecto y preguntas que responden</div>
+<table>
+<thead><tr><th style="width:24%">Hito</th><th style="width:42%">Pregunta de negocio</th><th>Entregables</th></tr></thead>
+<tbody>
+<tr><td>1. Segmentación</td><td>¿Qué tipos de usuarios y qué zonas de la ciudad tienen comportamientos distintos?</td><td>Zonas (DBSCAN, OPTICS, K-Means), tipos de viaje en Spark MLlib, ACM, AFM y acciones por segmento</td></tr>
+<tr><td>2. Almacenamiento analítico</td><td>¿Cómo consume la gerencia estos segmentos y estos datos de forma confiable?</td><td>Lakehouse por capas, modelo dimensional con SCD tipo 2, consultas OLAP y panel</td></tr>
+<tr><td>3. Arquitectura y gobierno</td><td>¿Cómo se convierte esto en una plataforma que la empresa pueda sostener?</td><td>Arquitectura de referencia, puntos únicos de falla, escalado, catálogo, linaje, roles, incidentes y cambios</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 data-toc="2" id="s-1-3"><span class="num">1.3</span>Alcance y estructura del informe</h2>
+<p>Se analizan los 12 meses que van de noviembre de 2025 a octubre de 2026, de modo que el análisis cubre un ciclo estacional completo. El informe sigue el recorrido de los datos: el capítulo 2 describe la fuente y su calidad; el 3, la arquitectura y las herramientas; los capítulos 4 a 6 desarrollan los tres hitos; el 7 reúne los resultados y las recomendaciones; el 8 explicita las limitaciones y el 9 concluye. Los anexos vinculan cada criterio de evaluación con su evidencia, describen cómo reproducir el proyecto y listan los supuestos del cálculo de impacto.</p>
+<p>Todas las cifras del informe provienen de los cuadernos ejecutados del proyecto (<code>notebooks/01</code> a <code>11</code>) y de las tablas que generan. Cuando un número depende de supuestos, se indica.</p>
+</section>
+
+<!-- ============ 2. DATOS ============ -->
+<section class="sec" id="s-datos">
+<h1 data-toc="1"><span class="num">2</span>Los datos</h1>
+
+<h2 data-toc="2" id="s-2-1"><span class="num">2.1</span>Elección del conjunto de datos</h2>
+<p>El enunciado ofrecía tres sistemas con datos públicos de viajes: Capital Bikeshare (Washington D.C.), Citi Bike (Nueva York) y Divvy (Chicago). Los tres publican un archivo mensual con un formato muy parecido. Para el mismo período de 12 meses, su volumen es el siguiente:</p>
+<div class="tabla">
+<div class="cap"><span>Tabla 2.</span> Volumen de los conjuntos de datos disponibles, noviembre de 2025 a octubre de 2026</div>
+<table>
+<thead><tr><th>Sistema</th><th>Ciudad</th><th class="n">Archivos</th><th class="n">Tamaño comprimido</th></tr></thead>
+<tbody>
+<tr><td>Capital Bikeshare</td><td>Washington D.C.</td><td class="n">12</td><td class="n">245 MB</td></tr>
+<tr><td>Citi Bike</td><td>Nueva York</td><td class="n">12</td><td class="n">7.659 MB</td></tr>
+<tr class="dest"><td>Divvy (elegido)</td><td>Chicago</td><td class="n">12</td><td class="n">250 MB</td></tr>
+</tbody>
+</table>
+<div class="fuente">Fuente: listados públicos de los repositorios de cada sistema, consultados en diciembre de 2026.</div>
+</div>
+<p>Se eligió Divvy por cuatro razones. Su volumen (6,3 millones de registros) justifica el uso de procesamiento distribuido y a la vez permite ejecutar el pipeline completo en una computadora personal; Citi Bike tiene unas 30 veces más datos. La geografía de Chicago combina un centro muy denso con barrios de estaciones más separadas a lo largo del lago, el contraste de densidades que pone a prueba el clustering espacial, criterio de mayor peso del primer hito. Además, el 71 % de los viajes se hace en bicicleta eléctrica y uno de cada cinco termina fuera de una estación, lo que obliga a tomar decisiones de calidad de datos con impacto de negocio. Por último, la distinción entre miembros y casuales sostiene una pregunta comercial clara. Frente a Capital Bikeshare no hay diferencia de volumen; la elección se apoya en el contraste de densidades y en la proporción de viajes sin estación.</p>
+
+<h2 data-toc="2" id="s-2-2"><span class="num">2.2</span>Descripción de los datos</h2>
+<p>Cada archivo mensual contiene un viaje por fila con 13 columnas: identificador del viaje, tipo de bicicleta (clásica o eléctrica), fecha y hora de inicio y de fin, nombre e identificador de las estaciones de origen y destino, coordenadas de inicio y fin, y tipo de usuario (miembro o casual). Los datos son anónimos: no hay un identificador de persona, por lo que la unidad de análisis es el viaje y no el cliente. Divvy tampoco publica un maestro de estaciones en estos archivos; se reconstruyó a partir de los propios viajes, tomando el nombre más frecuente de cada identificador y la mediana de sus coordenadas.</p>
+<p>De las estaciones registradas en el año, 957 son <em>activas</em>: tienen al menos 365 movimientos en el año, es decir, uno por día en promedio. Esas 957 estaciones son la base del análisis espacial; las demás reciben zona con la misma regla de distancia.</p>
+
+<h2 data-toc="2" id="s-2-3"><span class="num">2.3</span>Calidad de los datos</h2>
+<p>Se definieron nueve reglas de calidad documentadas, cada una con su dimensión, su acción y su umbral de alerta. El principio rector fue <strong>no perder información de negocio</strong>: solo van a cuarentena los registros que no pueden usarse; los que son válidos pero especiales se conservan con una marca.</p>
+<div class="tabla">
+<div class="cap"><span>Tabla 3.</span> Reglas de calidad y resultado de la última ejecución</div>
+<table>
+<thead><tr><th>Regla</th><th style="width:30%">Qué valida</th><th>Acción</th><th class="n">Filas</th><th class="n">%</th><th class="n">Umbral</th></tr></thead>
+<tbody>
+<tr><td>DQ01</td><td>Identificador de viaje único</td><td>Cuarentena</td><td class="n">35</td><td class="n">0,0006</td><td class="n">0,01</td></tr>
+<tr><td>DQ02</td><td>Campos obligatorios y fechas válidas</td><td>Cuarentena</td><td class="n">0</td><td class="n">0</td><td class="n">0,01</td></tr>
+<tr><td>DQ03</td><td>Tipos de usuario y de bicicleta válidos</td><td>Cuarentena</td><td class="n">0</td><td class="n">0</td><td class="n">0,01</td></tr>
+<tr><td>DQ04</td><td>Hora de fin posterior al inicio</td><td>Cuarentena</td><td class="n">29</td><td class="n">0,0005</td><td class="n">0,01</td></tr>
+<tr><td>DQ05</td><td>Duración de al menos 60 segundos</td><td>Cuarentena</td><td class="n">159.643</td><td class="n">2,54</td><td class="n">3</td></tr>
+<tr><td>DQ06</td><td>Duración de hasta 24 horas</td><td>Se conserva marcado</td><td class="n">5.148</td><td class="n">0,08</td><td class="n">0,2</td></tr>
+<tr><td>DQ07</td><td>Coordenadas dentro del área de servicio</td><td>Se anula la coordenada</td><td class="n">32</td><td class="n">0,0005</td><td class="n">0,01</td></tr>
+<tr><td>DQ08</td><td>Estación de destino informada</td><td>Se conserva; zona por coordenadas</td><td class="n">1.265.819</td><td class="n">20,11</td><td class="n">30</td></tr>
+<tr><td>DQ09</td><td>Inicio dentro de la ventana de análisis</td><td>Se conserva; fuera de gold</td><td class="n">128</td><td class="n">0,002</td><td class="n">0,1</td></tr>
+</tbody>
+</table>
+<div class="fuente">Fuente: tabla <code>silver.dq_resultados</code>, cuaderno 02. Porcentajes y umbrales sobre el total de registros. Las nueve reglas quedaron en estado OK.</div>
+</div>
+<p>De los 6.294.451 registros originales, 159.707 (2,5 %) fueron a cuarentena, casi todos por durar menos de un minuto: desbloqueos que se devuelven enseguida. La decisión más relevante fue la de la regla DQ08. Uno de cada cinco viajes termina sin estación de destino, casi siempre en bicicleta eléctrica estacionada fuera de un anclaje. Borrarlos habría sido lo más simple, pero habría subrepresentado a las bicicletas eléctricas y a los barrios alejados; por eso se conservaron y se les asignó zona según las coordenadas donde terminaron. Tras las reglas quedan 6.134.616 viajes dentro de la ventana de análisis.</p>
+</section>
+
+<!-- ============ 3. ARQUITECTURA Y HERRAMIENTAS ============ -->
+<section class="sec" id="s-arq">
+<h1 data-toc="1"><span class="num">3</span>Arquitectura del pipeline y herramientas</h1>
+
+<h2 data-toc="2" id="s-3-1"><span class="num">3.1</span>Lakehouse por capas</h2>
+<p>La solución es un <em>lakehouse</em> organizado en capas (arquitectura <em>medallion</em>): los datos se guardan como tablas Delta Lake, es decir, archivos Parquet columnares acompañados de un registro de transacciones, y se procesan y consultan con Apache Spark. Una sola copia de los datos sirve para el aprendizaje automático, las consultas SQL y el panel, sin mover información entre sistemas.</p>
+
+<div class="fig">
+<div class="cap"><span>Figura 1.</span> Recorrido de los datos por las capas del lakehouse</div>
+<svg viewBox="0 0 980 235" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica Neue, Helvetica, sans-serif">
+  <g font-size="17" fill="#4a4f57">
+    <text x="10" y="30" font-size="22" font-weight="700" fill="#1c1f24">Fuente</text><text x="10" y="56">Divvy, CSV</text><text x="10" y="78">mensual</text>
+    <text x="172" y="30" font-size="22" font-weight="700" fill="#1c1f24">Landing</text><text x="172" y="56">zip y CSV</text><text x="172" y="78">con SHA-256</text>
+    <text x="334" y="30" font-size="22" font-weight="700" fill="#8c5a2b">Bronze</text><text x="334" y="56">texto tal cual</text><text x="334" y="78">con linaje</text>
+    <text x="496" y="30" font-size="22" font-weight="700" fill="#5b6472">Silver</text><text x="496" y="56">tipos, calidad,</text><text x="496" y="78">segmentación</text>
+    <text x="658" y="30" font-size="22" font-weight="700" fill="#9a7b1c">Gold</text><text x="658" y="56">estrella, SCD2,</text><text x="658" y="78">agregados</text>
+    <text x="820" y="30" font-size="22" font-weight="700" fill="#1f3a5f">Consumo</text><text x="820" y="56">panel HTML</text><text x="820" y="78">y OLAP</text>
+  </g>
+  <line x1="10" y1="104" x2="970" y2="104" stroke="#c9cdd3" stroke-width="1.5"/>
+  <g fill="#1f3a5f"><circle cx="15" cy="104" r="6"/><circle cx="177" cy="104" r="6"/><circle cx="339" cy="104" r="6"/><circle cx="501" cy="104" r="6"/><circle cx="663" cy="104" r="6"/><circle cx="825" cy="104" r="6"/></g>
+  <g font-size="15" fill="#8a8f98">
+    <text x="10" y="134">descarga.py</text><text x="172" y="134">cuaderno 01</text><text x="334" y="134">cuaderno 02</text>
+    <text x="496" y="134">cuadernos 03–07</text><text x="658" y="134">cuaderno 08</text><text x="820" y="134">cuadernos 09–10</text>
+  </g>
+  <line x1="10" y1="168" x2="970" y2="168" stroke="#c9cdd3" stroke-dasharray="5 5"/>
+  <text x="10" y="198" font-size="17" fill="#4a4f57"><tspan font-weight="700" fill="#1c1f24">Gobierno transversal</tspan> (cuaderno 11): catálogo, linaje, reglas con responsables e historial de Delta</text>
+</svg>
+<div class="fuente">Fuente: elaboración propia.</div>
+</div>
+
+<p>Cada capa tiene un propósito distinto. <strong>Landing</strong> conserva los archivos originales con su huella digital, de modo que cualquier fila puede rastrearse hasta el archivo exacto que la trajo. <strong>Bronze</strong> carga los datos como texto, sin filtrar ni convertir: ninguna conversión puede perder información en la ingesta. <strong>Silver</strong> aplica tipos y las reglas de calidad, separa la cuarentena y guarda los resultados de la segmentación. <strong>Gold</strong> organiza los datos en el modelo que consume la gerencia. El detalle de cada capa se presenta en el capítulo 5.</p>
+
+<h2 data-toc="2" id="s-3-2"><span class="num">3.2</span>Herramientas y justificación</h2>
+<div class="tabla">
+<div class="cap"><span>Tabla 4.</span> Herramientas utilizadas</div>
+<table>
+<thead><tr><th style="width:24%">Herramienta</th><th style="width:30%">Uso</th><th>Por qué</th></tr></thead>
+<tbody>
+<tr><td>Apache Spark 3.5 (PySpark)</td><td>Procesamiento de los 6,1 M de viajes y consultas SQL</td><td>Procesa en paralelo y el mismo código corre en un cluster sin cambios</td></tr>
+<tr><td>Delta Lake 3.3</td><td>Formato de todas las tablas</td><td>Transacciones ACID, <code>MERGE</code> (necesario para el SCD tipo 2), versiones con <em>time travel</em>, <code>OPTIMIZE</code> y control de esquema</td></tr>
+<tr><td>Spark MLlib</td><td>Bisecting K-Means sobre el conjunto completo</td><td>Escala casi linealmente con el volumen de datos</td></tr>
+<tr><td>scikit-learn y prince</td><td>DBSCAN, OPTICS y K-Means sobre estaciones; ACM y AFM</td><td>Las estaciones son 957 y el ACM trabaja sobre una muestra: no necesitan cómputo distribuido</td></tr>
+<tr><td>Jupyter + jupytext</td><td>Cuadernos con texto, código y resultados</td><td>Se versionan como archivos <code>.py</code> y se entregan ejecutados</td></tr>
+<tr><td><code>run_pipeline.sh</code> + nbconvert</td><td>Orquestación de punta a punta</td><td>Un solo comando regenera todo y se detiene en el primer error</td></tr>
+<tr><td>HTML y SVG autocontenidos</td><td>Panel para la gerencia</td><td>Se abre en cualquier navegador, sin servidor ni licencias</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 data-toc="2" id="s-3-3"><span class="num">3.3</span>Reproducibilidad</h2>
+<p>El entorno está fijado (Python 3.11.16, PySpark 3.5.10, Delta Lake 3.3.3), hay una única semilla aleatoria (42) y las muestras se toman de forma determinista a partir del identificador del viaje. Cada cuaderno imprime al inicio las versiones con que se ejecutó. La corrida completa, desde un lakehouse vacío, tardó 24 minutos en una computadora de 18 núcleos y 24 GB de memoria; 20 de esos minutos corresponden al clustering en Spark con sus pruebas de escalado.</p>
+<p>Las cargas son <strong>idempotentes</strong>: cada mes se reescribe sobre su propia partición, por lo que ejecutar el pipeline dos veces produce el mismo resultado. Esto permite reprocesar cualquier mes ante un error sin duplicar ni perder filas.</p>
+</section>
+
+<!-- ============ 4. HITO 1 ============ -->
+<section class="sec" id="s-h1">
+<h1 data-toc="1"><span class="num">4</span>Hito 1: Segmentación</h1>
+<p>La segmentación se aborda desde cuatro ángulos complementarios: las <strong>zonas</strong> de la ciudad (dónde), los <strong>tipos de viaje</strong> (qué uso), los <strong>perfiles de categorías</strong> que aparecen juntas en un viaje (ACM) y los <strong>tipos de estación</strong> según cuándo, quién y dónde se usan (AFM). Al final, cada tipo de viaje se traduce en una acción con su valor estimado.</p>
+
+<h2 data-toc="2" id="s-4-1"><span class="num">4.1</span>Zonas de la ciudad: DBSCAN y OPTICS frente a K-Means</h2>
+<h3>Elección de los parámetros</h3>
+<p>Se agruparon las 957 estaciones activas según su ubicación, proyectada a kilómetros alrededor del Loop para que las distancias tengan sentido físico. Los parámetros no se tomaron por defecto. <code>minPts</code> se fijó en 6 (una zona necesita al menos cinco estaciones vecinas, el equivalente a unas pocas manzanas con varias estaciones) y el radio <em>eps</em> se eligió con el gráfico de k-distancia: para cada estación se mide la distancia a su sexto vecino más cercano, se ordenan los valores y se busca el codo de la curva con el método <em>kneedle</em>.</p>
+<div class="ecu"><span class="ex">eps = codo { d<sub>6</sub>(p<sub>(1)</sub>) ≤ d<sub>6</sub>(p<sub>(2)</sub>) ≤ … ≤ d<sub>6</sub>(p<sub>(n)</sub>) } <span class="r">≈ 1,21 km</span></span><span class="en">(1)</span></div>
+<div class="fig media">
+<div class="cap"><span>Figura 2.</span> Gráfico de k-distancia para distintos valores de minPts</div>
+<img src="../../reports/figuras/03_k_distancia.png" alt="">
+<div class="fuente">Fuente: elaboración propia con datos de Divvy, cuaderno 03.</div>
+</div>
+<p>La curva no muestra un escalón sino una subida continua, desde unos 0,25 km en el centro hasta más de 2 km en los extremos sur y oeste. Esa forma anticipa el problema central: la red no tiene una sola densidad, sino un gradiente del centro a la periferia.</p>
+
+<h3>DBSCAN con un único radio</h3>
+<p>Con el radio del codo (1,21 km), DBSCAN encuentra la red conectada: un componente gigante de Rogers Park a Bronzeville y solo un 4 % de ruido. Sirve para medir cobertura, pero no produce zonas. Al reducir el radio a 0,45 km aparecen 15 núcleos reconocibles, pero el ruido sube al 55 % y la periferia desaparece. Con 0,60 km el ruido baja al 34 %, aunque el centro y el norte ya se fusionan en un bloque con el 57 % de las estaciones. Un cambio de 150 metros reorganiza todas las zonas: ningún radio sirve a la vez para el centro denso y la periferia rala.</p>
+<div class="fig">
+<div class="cap"><span>Figura 3.</span> DBSCAN con tres radios: red conectada, bloque central y fragmentación</div>
+<img src="../../reports/figuras/03_dbscan_un_eps.png" alt="">
+<div class="fuente">Fuente: elaboración propia con datos de Divvy, cuaderno 03.</div>
+</div>
+
+<h3>OPTICS: zonas con su propia densidad</h3>
+<p>OPTICS ordena las estaciones de modo que las cercanas queden contiguas y registra la distancia de alcanzabilidad de cada una. En el gráfico resultante, cada valle es una zona densa, y su profundidad indica cuán densa es. Un DBSCAN equivale a cortar ese gráfico con una línea horizontal; como los valles están a profundidades distintas, ninguna línea los captura a todos. La extracción ξ detecta los valles por la pendiente de sus bordes, sin fijar una altura. Se usó ξ = 0,01 y se conservaron los valles de entre 12 y 120 estaciones: menos de 12 no forman una zona operable y más de 120 juntan barrios distintos.</p>
+<div class="fig">
+<div class="cap"><span>Figura 4.</span> Gráfico de alcanzabilidad de OPTICS: cada valle coloreado es una zona</div>
+<img src="../../reports/figuras/03_alcanzabilidad_optics.png" alt="">
+<div class="fuente">Fuente: elaboración propia con datos de Divvy, cuaderno 03. Las líneas horizontales muestran los cortes de DBSCAN a 0,45 y 1,21 km.</div>
+</div>
+<p>Los valles del centro (Loop, River North, West Loop) tocan fondo entre 0,2 y 0,3 km: estaciones a una o dos cuadras. Los de Hyde Park, Evanston o Logan Square son menos profundos (0,4 a 0,6 km) pero igual de nítidos: son zonas con otra densidad. OPTICS encontró <strong>14 núcleos</strong>, que reúnen el 55 % de las estaciones y el 63 % de los viajes.</p>
+
+<h3>Comparación con K-Means</h3>
+<p>Se ejecutó K-Means con el mismo número de grupos (k = 14) y se compararon ambos resultados con criterios relevantes para definir zonas.</p>
+<div class="tabla">
+<div class="cap"><span>Tabla 5.</span> OPTICS frente a K-Means con el mismo número de grupos</div>
+<table>
+<thead><tr><th style="width:44%">Criterio</th><th class="n">OPTICS</th><th class="n">K-Means</th></tr></thead>
+<tbody>
+<tr><td>Radio del grupo (percentil 95 de la distancia al centro)</td><td class="n">3,3 km</td><td class="n">7,8 km</td></tr>
+<tr><td>Zonas reales partidas en dos o más grupos</td><td class="n">—</td><td class="n">4 de 14</td></tr>
+<tr><td>Mezcla de densidades dentro del grupo (cociente p90/p10)</td><td class="n">≈ 1,5</td><td class="n">≈ 2,6</td></tr>
+<tr><td>Silueta media de los núcleos</td><td class="n">≈ 0,48</td><td class="n">≈ 0,41</td></tr>
+<tr><td>Tratamiento de estaciones aisladas</td><td class="n">ruido explícito</td><td class="n">forzadas a un grupo</td></tr>
+</tbody>
+</table>
+<div class="fuente">Fuente: cuaderno 03. La silueta de OPTICS se calcula solo sobre las estaciones que asigna a un núcleo.</div>
+</div>
+<div class="fig">
+<div class="cap"><span>Figura 5.</span> Núcleos de OPTICS (izquierda) y celdas de K-Means con k = 14 (derecha)</div>
+<img src="../../reports/figuras/03_optics_vs_kmeans.png" alt="" style="width:86%;margin:0 auto">
+<div class="fuente">Fuente: elaboración propia con datos de Divvy, cuaderno 03.</div>
+</div>
+<p>K-Means falla por tres motivos. Supone grupos convexos y de tamaño parecido, y divide el plano en celdas alrededor de sus centros, mientras que las zonas reales son irregulares, como la franja larga y angosta junto al lago. No tiene noción de ruido: cada estación aislada se asigna a algún grupo, que se estira para alcanzarla. Y mezcla densidades: para minimizar su función objetivo gasta centros en el centro denso y deja grupos enormes en la periferia. La silueta se reporta pero no decide, porque premia justamente la compacidad convexa que supone K-Means; la decisión se apoya en criterios de dominio: contigüidad, densidad homogénea y ruido explícito.</p>
+
+<h3>Sensibilidad y lectura del ruido</h3>
+<p>DBSCAN no tiene una meseta estable: entre 0,45 y 0,60 km pasa de 15 núcleos con más de la mitad de ruido a un bloque con más de la mitad de las estaciones. OPTICS cambia de forma gradual: con ξ = 0,005 y ξ = 0,01 la partición es prácticamente la misma (índice de Rand ajustado entre 0,94 y 1,0); con <code>minPts</code> de 5 a 8 se mantienen entre 13 y 16 núcleos y solo se mueven las fronteras de los más chicos; con ξ ≥ 0,02 se pierden núcleos periféricos.</p>
+<p>El ruido de OPTICS no se descartó: se leyó como información. Para que toda estación tenga una zona en el modelo de datos, se definieron cuatro categorías.</p>
+<div class="tabla">
+<div class="cap"><span>Tabla 6.</span> Clasificación de las estaciones a partir del resultado de OPTICS</div>
+<table>
+<thead><tr><th>Tipo</th><th style="width:38%">Regla</th><th class="n">Estaciones</th><th class="n">Viajes</th><th>Lectura</th></tr></thead>
+<tbody>
+<tr><td>Núcleo</td><td>Dentro de un valle de OPTICS</td><td class="n">55 %</td><td class="n">63 %</td><td>Zona densa</td></tr>
+<tr><td>Borde</td><td>Fuera de un valle, a 1,21 km o menos de un núcleo</td><td class="n">25 %</td><td class="n">29 %</td><td>Área de influencia de la zona</td></tr>
+<tr><td>Periferia</td><td>A más de 1,21 km de cualquier núcleo</td><td class="n">20 %</td><td class="n">8 %</td><td>Red de cobertura, más casual</td></tr>
+<tr><td>Aislada (marca)</td><td>Sin cinco vecinas a 1,21 km</td><td class="n">41</td><td class="n">0,3 %</td><td>Problema de cobertura</td></tr>
+</tbody>
+</table>
+<div class="fuente">Fuente: cuaderno 03.</div>
+</div>
+<p>Las estaciones de borde tienen casi tanta actividad como un núcleo (mediana de 17 frente a 23 viajes por día). Las de periferia tienen una mediana de 3 viajes por día y más uso casual (43 % frente a 32 % en los núcleos): allí el negocio se juega en acceso, no en volumen. Las 41 estaciones aisladas son candidatas a reubicarse, a reemplazarse por puntos para bicicletas eléctricas sin anclaje o a sostenerse por equidad, y no deberían medirse con la misma meta de productividad que el centro. K-Means habría escondido las tres lecturas.</p>
+
+<h2 data-toc="2" id="s-4-2"><span class="num">4.2</span>Tipos de viaje con Spark MLlib</h2>
+<h3>Variables y algoritmo</h3>
+<p>Como los datos no identifican personas, se agruparon los 6,1 millones de viajes según cómo se usa la bicicleta, con siete variables de comportamiento estandarizadas: duración y distancia (en logaritmo, por su cola larga), hora del día como seno y coseno (para que las 23 h queden cerca de las 0 h), fin de semana o feriado, ida y vuelta al mismo punto y distancia del origen al Loop. El tipo de usuario y el tipo de bicicleta quedaron fuera a propósito: se usan después para describir los grupos, lo que permite ver cuántos casuales se comportan como quien va a trabajar.</p>
+<p>Se usó <strong>Bisecting K-Means</strong> de Spark MLlib, que divide los datos de forma jerárquica, escala linealmente y es determinista con semilla. Se descartó Gaussian Mixture porque las variables binarias (fin de semana, ida y vuelta) producen una verosimilitud degenerada: la varianza tiende a cero dentro de un grupo puro.</p>
+
+<h3>Elección del número de grupos</h3>
+<p>Se evaluaron k = 2 a 10 sobre el conjunto completo con cuatro métricas: silueta, índice de Davies-Bouldin, índice de Calinski-Harabasz e inercia. Davies-Bouldin y Calinski-Harabasz no vienen en MLlib y se calcularon con una pasada de agregación sobre todos los datos.</p>
+<div class="tabla">
+<div class="cap"><span>Tabla 7.</span> Métricas de validación según el número de grupos</div>
+<table>
+<thead><tr><th class="n">k</th><th class="n">Silueta ↑</th><th class="n">Davies-Bouldin ↓</th><th class="n">Calinski-Harabasz ↑</th><th class="n">Inercia</th><th class="n">Grupo menor</th></tr></thead>
+<tbody>
+<tr><td class="n">2</td><td class="n">0,245</td><td class="n">2,155</td><td class="n">1.125.310</td><td class="n">36,29 M</td><td class="n">43,6 %</td></tr>
+<tr><td class="n">3</td><td class="n">0,208</td><td class="n">1,935</td><td class="n">984.657</td><td class="n">32,51 M</td><td class="n">27,2 %</td></tr>
+<tr><td class="n">4</td><td class="n">0,197</td><td class="n">1,949</td><td class="n">901.444</td><td class="n">29,80 M</td><td class="n">18,7 %</td></tr>
+<tr><td class="n">5</td><td class="n">0,136</td><td class="n">1,823</td><td class="n">792.087</td><td class="n">28,32 M</td><td class="n">13,2 %</td></tr>
+<tr><td class="n">6</td><td class="n">0,238</td><td class="n">1,587</td><td class="n">1.163.804</td><td class="n">22,04 M</td><td class="n">2,6 %</td></tr>
+<tr><td class="n">7</td><td class="n">0,239</td><td class="n">1,603</td><td class="n">1.082.226</td><td class="n">20,86 M</td><td class="n">2,6 %</td></tr>
+<tr class="dest"><td class="n">8</td><td class="n">0,255</td><td class="n">1,521</td><td class="n">1.064.636</td><td class="n">19,39 M</td><td class="n">2,6 %</td></tr>
+<tr><td class="n">9</td><td class="n">0,269</td><td class="n">1,564</td><td class="n">1.046.705</td><td class="n">18,16 M</td><td class="n">2,6 %</td></tr>
+<tr><td class="n">10</td><td class="n">0,268</td><td class="n">1,500</td><td class="n">1.020.606</td><td class="n">17,19 M</td><td class="n">2,6 %</td></tr>
+</tbody>
+</table>
+<div class="fuente">Fuente: <code>reports/04_metricas_k.csv</code>, cuaderno 04. Valores sobre los 6.134.616 viajes, sin muestreo.</div>
+</div>
+<p>Las métricas no coinciden: la silueta es máxima en k = 9, Davies-Bouldin en k = 10, Calinski-Harabasz en k = 6 y el codo de la inercia está entre 5 y 6. La silueta es baja para cualquier k (0,14 a 0,27) porque el comportamiento de viaje es un continuo sin huecos. Para no elegir la métrica que conviniera, se fijó una regla <strong>antes</strong> de ver los resultados: (1) k entre 4 y 8, porque menos de 4 grupos no alcanzan para acciones distintas y más de 8 no son gestionables por Marketing; (2) ningún grupo con menos del 2 % de los viajes; (3) entre los que cumplen, el de mejor puesto promedio en las tres métricas con dirección. La regla dio <strong>k = 8</strong>.</p>
+<div class="fig">
+<div class="cap"><span>Figura 6.</span> Silueta, Davies-Bouldin, Calinski-Harabasz e inercia para k = 2 a 10</div>
+<img src="../../reports/figuras/04_metricas_k.png" alt="">
+<div class="fuente">Fuente: elaboración propia con datos de Divvy, cuaderno 04.</div>
+</div>
+
+<h3>Los ocho tipos de viaje</h3>
+<div class="tabla">
+<div class="cap"><span>Tabla 8.</span> Tipos de viaje del modelo vigente (12 meses)</div>
+<table>
+<thead><tr><th>Tipo de viaje</th><th class="n">% de viajes</th><th class="n">% casual</th><th>Viaje típico</th></tr></thead>
+<tbody>
+<tr><td>Trayecto corto de mañana</td><td class="n">24,6</td><td class="n">27,5</td><td>6 min · 1,1 km</td></tr>
+<tr><td>Regreso corto de tarde en barrios</td><td class="n">16,1</td><td class="n">34,4</td><td>6 min · 1,1 km</td></tr>
+<tr><td>Paseo de tarde en barrios</td><td class="n">13,3</td><td class="n">41,5</td><td>15 min · 3,0 km</td></tr>
+<tr><td>Regreso corto de tarde desde el centro</td><td class="n">13,2</td><td class="n">31,1</td><td>6 min · 1,1 km</td></tr>
+<tr><td>Regreso largo de tarde desde el centro</td><td class="n">11,6</td><td class="n">36,4</td><td>17 min · 3,1 km</td></tr>
+<tr><td>Paseo de fin de semana</td><td class="n">9,7</td><td class="n">50,2</td><td>18 min · 3,1 km</td></tr>
+<tr><td>Trayecto largo de mañana</td><td class="n">9,0</td><td class="n">29,6</td><td>18 min · 3,7 km</td></tr>
+<tr><td>Paseo de ida y vuelta</td><td class="n">2,6</td><td class="n">63,3</td><td>14 min · mismo punto</td></tr>
+</tbody>
+</table>
+<div class="fuente">Fuente: <code>reports/07_segmentos_acciones.csv</code>, cuadernos 04 y 07.</div>
+</div>
+<div class="fig">
+<div class="cap"><span>Figura 7.</span> Centros de cada tipo de viaje en desvíos estándar por variable</div>
+<img src="../../reports/figuras/04_centroides.png" alt="">
+<div class="fuente">Fuente: elaboración propia con datos de Divvy, cuaderno 04.</div>
+</div>
+
+<h3>Estabilidad y escalado</h3>
+<p>La estabilidad se midió con el índice de Rand ajustado (ARI), calculado de forma exacta desde la tabla cruzada de asignaciones. Con otras semillas el ARI queda entre 0,57 y 0,63, y frente a K-Means estándar en 0,40. La tabla cruzada muestra dónde está la variación: el paseo de ida y vuelta coincide al 100 % con un grupo de K-Means y el paseo de fin de semana al 73 %; lo que se mueve son las fronteras entre los tipos de tarde, que en los datos son un continuo. Por eso los segmentos se usan como perfiles para dirigir acciones y no como etiquetas exactas, con semilla fija y modelo versionado. El modelo entrenado con nueve meses (versión 1) y el de doce (versión 2) encuentran los mismos ocho tipos, con centros a 0,02 a 0,06 desvíos entre versiones.</p>
+<p>En el escalado por volumen, al pasar de 0,3 a 6,1 millones de viajes (20 veces más) el ajuste pasa de 3,3 a 91,5 segundos: la pendiente en escala logarítmica es 1,09, es decir, un crecimiento casi lineal. En el escalado por paralelismo, de 2 a 18 particiones el ajuste se acelera 3,5 veces, lejos de las 9 ideales, porque cada bisección reúne los centros en el nodo coordinador (una parte secuencial, según la ley de Amdahl) y los núcleos comparten memoria y disco. Con 36 particiones empeora: la regla práctica es una partición por núcleo disponible.</p>
+<div class="fig">
+<div class="cap"><span>Figura 8.</span> Tiempo de ajuste según el volumen de datos y según el paralelismo</div>
+<img src="../../reports/figuras/04_escalado.png" alt="" style="width:84%;margin:0 auto">
+<div class="fuente">Fuente: elaboración propia, cuaderno 04. Computadora de 18 núcleos, Spark en modo local.</div>
+</div>
+
+<h2 data-toc="2" id="s-4-3"><span class="num">4.3</span>Análisis de correspondencias múltiples (ACM)</h2>
+<p>El ACM muestra qué categorías tienden a aparecer juntas en un mismo viaje. Se trabajó con 10 variables categóricas (usuario, bicicleta, franja horaria, tipo de día, temporada, duración, distancia, ida y vuelta, tipo de destino y macrozona de origen) sobre una muestra aleatoria de 200.000 viajes; los resultados se validaron después con el conjunto completo.</p>
+<h3>Categorías raras</h3>
+<p>Una categoría con poca frecuencia queda lejos del origen y aporta casi el máximo posible a la inercia. Sin tratamiento, el primer eje entero lo formaban «destino sin datos» y «distancia sin dato» (90 % de contribución entre las dos), que representan el 0,08 % de los viajes: el eje principal describía un problema de captura, no un perfil de uso. Con un umbral del 2 %, las categorías ordinales raras se fusionaron con su vecina, «destino sin datos» se unió a «destino sin estación» y «distancia sin dato» se <em>ventiló</em>: se reasignó al azar entre las demás categorías en proporción a sus frecuencias. Ida y vuelta (2,7 %) y madrugada (4,4 %) superan el umbral y se conservaron por ser información de uso.</p>
+<h3>Retención de ejes</h3>
+<p>Con 32 categorías, los diez primeros ejes superan el autovalor medio 1/Q, por lo que ese criterio solo no discrimina. Se aplicó la corrección de Benzécri, que corrige la subestimación propia del ACM:</p>
+<div class="ecu"><span class="ex">λ′ = ( Q / (Q − 1) )<sup>2</sup> · ( λ − 1/Q )<sup>2</sup>  <span class="r">para</span>  λ &gt; 1/Q</span><span class="en">(2)</span></div>
+<p>Los tres primeros ejes reúnen el <strong>85,7 % de la inercia corregida</strong> (43,0 %, 31,1 % y 11,5 %) y desde el cuarto cada eje aporta menos del 8 %; se retuvieron tres. El primer eje ordena los viajes por su largo; el segundo separa el paseo del trayecto útil; el tercero opone al casual con bicicleta eléctrica sin anclaje frente al miembro con anclaje, y es el eje comercial.</p>
+<div class="fig">
+<div class="cap"><span>Figura 9.</span> Mapa factorial del ACM (ejes 1 y 2) con los tipos de viaje como variables suplementarias</div>
+<img src="../../reports/figuras/05_mapa_factorial_1_2.png" alt="" style="width:88%;margin:0 auto">
+<div class="fuente">Fuente: elaboración propia con datos de Divvy, cuaderno 05. Los rombos negros son los tipos de viaje de Spark proyectados.</div>
+</div>
+<p>Los cuadrantes del mapa definen cuatro perfiles: <em>vuelta corta recreativa</em> (menos de 1 km y de 5 minutos, ida y vuelta), <em>paseo largo</em> (más de 4 km, 20 a 45 minutos, fin de semana, casual), <em>trayecto medio utilitario</em> (2 a 4 km, bicicleta eléctrica, destino sin estación) y <em>última milla</em> (1 a 2 km, miembro, laborable, pico de la mañana). Los tipos de viaje de Spark, proyectados como suplementarios, caen sobre estos perfiles: dos técnicas distintas, una sobre variables continuas en 6 millones de viajes y otra sobre categorías en una muestra, describen los mismos usos.</p>
+<h3>Validación y causalidad</h3>
+<p>Que dos categorías aparezcan cerca en el mapa debe verse como una asociación real en los datos completos. Se midió con el <em>lift</em>:</p>
+<div class="ecu"><span class="ex">lift(A, B) = P(A ∩ B) / ( P(A) · P(B) )</span><span class="en">(3)</span></div>
+<div class="tabla">
+<div class="cap"><span>Tabla 9.</span> Validación de asociaciones del mapa con los 6,1 M de viajes</div>
+<table>
+<thead><tr><th>Si el viaje es…</th><th>…entonces es más probable</th><th class="n">P(B)</th><th class="n">P(B | A)</th><th class="n">Lift</th></tr></thead>
+<tbody>
+<tr><td>Ida y vuelta</td><td>Usuario casual</td><td class="n">35,3 %</td><td class="n">63,8 %</td><td class="n">1,81</td></tr>
+<tr><td>Usuario casual</td><td>Fin de semana</td><td class="n">31,5 %</td><td class="n">41,1 %</td><td class="n">1,30</td></tr>
+<tr><td>Bicicleta clásica</td><td>Destino en estación</td><td class="n">79,4 %</td><td class="n">99,7 %</td><td class="n">1,26</td></tr>
+<tr><td>Usuario casual</td><td>Duración de 20 a 45 min</td><td class="n">14,5 %</td><td class="n">18,1 %</td><td class="n">1,25</td></tr>
+<tr><td>Miembro</td><td>Pico de la mañana</td><td class="n">16,9 %</td><td class="n">20,2 %</td><td class="n">1,19</td></tr>
+<tr><td>Verano</td><td>Usuario casual</td><td class="n">35,3 %</td><td class="n">40,2 %</td><td class="n">1,14</td></tr>
+<tr><td>Bicicleta eléctrica</td><td>Más de 4 km</td><td class="n">14,4 %</td><td class="n">15,3 %</td><td class="n">1,06</td></tr>
+<tr><td>Origen en el Centro</td><td>Usuario casual</td><td class="n">35,3 %</td><td class="n">34,7 %</td><td class="n">0,98</td></tr>
+</tbody>
+</table>
+<div class="fuente">Fuente: <code>reports/05_acm_validacion.csv</code>, cuaderno 05.</div>
+</div>
+<p>La validación confirma las asociaciones fuertes y descarta una que el mapa sugería: el centro no es más casual que el promedio (<em>lift</em> 0,98), porque los turistas de la costanera se compensan con quienes trabajan en el Loop. Además, asociación no implica causalidad. Sin estratificar, un casual viaja 1,28 veces lo que un miembro; dentro de cada combinación de tipo de día y temporada, el cociente va de 0,99 (día laborable de invierno) a 1,37 (fin de semana de entretiempo). En invierno y en día laborable, los casuales viajan igual que los miembros: esa población es la más propensa a la membresía, y el promedio general la escondía.</p>
+
+<h2 data-toc="2" id="s-4-4"><span class="num">4.4</span>Análisis factorial múltiple (AFM)</h2>
+<p>El AFM cambia la unidad de análisis a la <strong>estación</strong>, que es donde la operación toma decisiones. Se describieron las 957 estaciones activas con 17 variables cuantitativas en tres grupos: <em>temporal</em> (cuándo se usa: proporción de salidas por franja, fin de semana y estacionalidad), <em>usuarios</em> (quién y cómo: miembros, bicicleta eléctrica, duración, distancia, ida y vuelta) y <em>espacio y flujos</em> (dónde y cuánto: viajes por día, balance de llegadas y salidas, distancia al Loop, estaciones cercanas).</p>
+<p>Cada grupo se ponderó por la inversa de su primer autovalor (1/λ<sub>1</sub>), de modo que la dirección principal de cada grupo pesa 1 y ninguno impone su estructura por tener más variables o variables más correlacionadas. Se retuvieron tres ejes (49 % de la inercia): F1 = 1,81 sobre un máximo posible de 3 es una dirección compartida por los tres grupos (aportes de 30, 33 y 37 %), que va del centro denso de viajes al trabajo a la periferia recreativa; F2 y F3, casi iguales (1,22 y 1,18), los construye sobre todo el grupo temporal.</p>
+<p>La relación entre grupos se midió con los coeficientes Lg y RV:</p>
+<div class="ecu"><span class="ex">RV(j, k) = Lg(j, k) / √( Lg(j, j) · Lg(k, k) )</span><span class="en">(4)</span></div>
+<div class="tabla">
+<div class="cap"><span>Tabla 10.</span> Coeficiente RV entre los grupos de variables</div>
+<table>
+<thead><tr><th style="width:34%"></th><th class="n">Temporal</th><th class="n">Usuarios</th><th class="n">Espacio y flujos</th></tr></thead>
+<tbody>
+<tr><td>Temporal</td><td class="n">1</td><td class="n">0,16</td><td class="n">0,27</td></tr>
+<tr><td>Usuarios</td><td class="n">0,16</td><td class="n">1</td><td class="n">0,19</td></tr>
+<tr><td>Espacio y flujos</td><td class="n">0,27</td><td class="n">0,19</td><td class="n">1</td></tr>
+</tbody>
+</table>
+<div class="fuente">Fuente: <code>reports/06_afm_rv_lg.csv</code>, cuaderno 06.</div>
+</div>
+<p>Los tres coeficientes son bajos: cada grupo ordena las estaciones de forma distinta y aporta información propia, que es el argumento de fondo para usar un AFM. El grupo de usuarios es el menos redundante: la mezcla de miembros y casuales no se deduce de la ubicación ni del horario (hay estaciones céntricas muy casuales, como Navy Pier). Por eso las acciones comerciales necesitan su propio dato.</p>
+<p>Una clasificación jerárquica de Ward sobre los tres ejes dio cinco tipos de estación:</p>
+<div class="tabla">
+<div class="cap"><span>Tabla 11.</span> Tipologías de estación</div>
+<table>
+<thead><tr><th>Tipología</th><th class="n">Estaciones</th><th class="n">% de viajes</th><th class="n">% miembros</th><th class="n">% fin de semana</th><th class="n">km al Loop</th></tr></thead>
+<tbody>
+<tr><td>Centro laboral (atrae viajes a la mañana)</td><td class="n">142</td><td class="n">27,9</td><td class="n">72,1</td><td class="n">20,6</td><td class="n">1,3</td></tr>
+<tr><td>Residencial (emite viajes a la mañana)</td><td class="n">302</td><td class="n">25,3</td><td class="n">67,5</td><td class="n">30,5</td><td class="n">6,8</td></tr>
+<tr><td>Urbana mixta</td><td class="n">301</td><td class="n">35,2</td><td class="n">62,1</td><td class="n">34,4</td><td class="n">6,1</td></tr>
+<tr><td>Recreativa o turística</td><td class="n">35</td><td class="n">7,0</td><td class="n">35,8</td><td class="n">46,9</td><td class="n">3,7</td></tr>
+<tr><td>Periférica de baja intensidad</td><td class="n">177</td><td class="n">4,5</td><td class="n">56,9</td><td class="n">32,9</td><td class="n">11,8</td></tr>
+</tbody>
+</table>
+<div class="fuente">Fuente: <code>reports/06_afm_tipologias.csv</code>, cuaderno 06. Valores medianos por estación salvo el porcentaje de viajes.</div>
+</div>
+<p>La tipología periférica coincide con la periferia del clustering espacial: dos métodos distintos, uno por densidad geográfica y otro por comportamiento, señalan las mismas estaciones. La tipología turística, por su parte, resultó decisiva en el análisis OLAP (sección 5.3) para corregir la lista de estaciones de la campaña de membresía.</p>
+
+<h2 data-toc="2" id="s-4-5"><span class="num">4.5</span>De los segmentos a las acciones</h2>
+<p>Cada tipo de viaje recibió una acción concreta, un indicador de seguimiento, un área responsable, una estimación de impacto anual en tres escenarios y su riesgo principal. Los montos se calculan con supuestos explícitos (anexo C); el escenario pesimista reduce a la mitad los supuestos de beneficio y el optimista los aumenta un 50 %, con los costos fijos. Por ejemplo, para las acciones de conversión a membresía:</p>
+<div class="ecu"><span class="ex">Impacto = ( V<sub>c</sub> / f ) · c · ( p − f · i<sub>c</sub> + f · i<sub>m</sub> )</span><span class="en">(5)</span></div>
+<p class="nota">donde V<sub>c</sub> son los viajes casuales del tipo de viaje, f los viajes por casual al año (8), c la tasa de conversión (3 %), p el precio de la membresía anual (143,90 USD), i<sub>c</sub> el ingreso por viaje casual (4,50 USD) e i<sub>m</sub> el ingreso por viaje de un miembro (1,00 USD).</p>
+<p>La prioridad combina valor y facilidad: puntaje = impacto del escenario medio normalizado al mayor × facilidad (de 1 a 3). Una acción barata y rápida con impacto medio puede ir antes que una inversión grande.</p>
+<div class="tabla">
+<div class="cap"><span>Tabla 12.</span> Acciones priorizadas por tipo de viaje</div>
+<table>
+<thead><tr><th class="n">#</th><th style="width:36%">Acción</th><th>Área</th><th class="n">Pesimista</th><th class="n">Medio</th><th class="n">Optimista</th></tr></thead>
+<tbody>
+<tr class="dest"><td class="n">1</td><td>Ofrecer la membresía a casuales del Loop al desbloquear, de 16 a 19 h</td><td>Marketing</td><td class="n">54.700</td><td class="n">109.400</td><td class="n">164.100</td></tr>
+<tr class="dest"><td class="n">2</td><td>Membresía con minutos de bicicleta eléctrica para regresos largos</td><td>Marketing</td><td class="n">56.200</td><td class="n">112.400</td><td class="n">168.600</td></tr>
+<tr><td class="n">3</td><td>Pase de fin de semana con lugares libres en la costanera</td><td>Marketing</td><td class="n">23.600</td><td class="n">47.100</td><td class="n">70.700</td></tr>
+<tr><td class="n">4</td><td>Más bicicletas eléctricas y puntos sin estación en barrios</td><td>Planificación de Red</td><td class="n">26.800</td><td class="n">113.600</td><td class="n">200.400</td></tr>
+<tr><td class="n">5</td><td>Pase de tarde de 1 hora y rutas recreativas por barrio</td><td>Marketing</td><td class="n">26.700</td><td class="n">53.500</td><td class="n">80.200</td></tr>
+<tr><td class="n">6</td><td>Rebalanceo preventivo de 6 a 9 h</td><td>Operaciones</td><td class="n">8.600</td><td class="n">17.300</td><td class="n">25.900</td></tr>
+<tr><td class="n">7</td><td>Tarifa plana de paseo de ida y vuelta en 1 hora</td><td>Marketing</td><td class="n">8.000</td><td class="n">16.000</td><td class="n">24.100</td></tr>
+<tr><td class="n">8</td><td>Bicicletas eléctricas aseguradas a la mañana en zonas residenciales</td><td>Operaciones</td><td class="n">3.100</td><td class="n">6.200</td><td class="n">9.400</td></tr>
+</tbody>
+</table>
+<div class="fuente">Fuente: <code>reports/07_segmentos_acciones.csv</code>, cuaderno 07. Valores en USD por año, redondeados a la centena.</div>
+</div>
+<div class="fig">
+<div class="cap"><span>Figura 10.</span> Impacto anual estimado por acción: escenario medio y rango</div>
+<img src="../../reports/figuras/07_prioridad_acciones.png" alt="" style="width:88%;margin:0 auto">
+<div class="fuente">Fuente: elaboración propia, cuaderno 07.</div>
+</div>
+<p>Las dos primeras acciones suman unos 222.000 USD al año en el escenario medio. Equivalen a unas 1.914 membresías nuevas (944 en la acción 1 y 970 en la 2), que pagan 143,90 USD al año —unos 12 USD por mes— y dejan de pagar sus viajes sueltos. La acción 4 vale parecido, pero requiere inversión y tiene un costo fijo de 60.000 USD al año, por lo que va cuarta y tiene el rango más amplio. Las acciones de operaciones valen poco en ingresos directos porque la mayoría de quienes viajan a la mañana ya son miembros: su valor está en la retención.</p>
+</section>
+
+<!-- ============ 5. HITO 2 ============ -->
+<section class="sec" id="s-h2">
+<h1 data-toc="1"><span class="num">5</span>Hito 2: Almacenamiento analítico</h1>
+
+<h2 data-toc="2" id="s-5-1"><span class="num">5.1</span>Capas bronze, silver y gold</h2>
+<h3>Bronze: copia fiel y auditable</h3>
+<p>Bronze guarda los 12 archivos tal como llegan, con todas las columnas como texto y sin filtros ni eliminación de duplicados: no decide qué es un dato malo, eso lo hacen las reglas de silver. Cada fila lleva cuatro columnas de linaje (archivo de origen, período, fecha de ingesta y lote) que permiten rastrearla hasta el archivo exacto del manifiesto. Un <strong>contrato de esquema</strong> verifica el encabezado de cada archivo antes de cargarlo: si Divvy cambiara las columnas, la ingesta fallaría en vez de cargar datos corridos.</p>
+<p>Para reproducir la llegada diaria de una fuente real, cada mes se escribió en unos 30 archivos, lo que generó el problema de los <strong>archivos pequeños</strong>: 238 archivos de 1,3 MB en promedio. La operación <code>OPTIMIZE</code> los compactó en 12 archivos de 25,5 MB, uno por mes, sin cambiar ninguna fila. La versión anterior sigue consultable, así que la operación es reversible.</p>
+<h3>Silver: calidad y recuperación ante incidentes</h3>
+<p>Silver aplica tipos y las nueve reglas del capítulo 2. Cada fila rechazada guarda qué regla falló, así la cuarentena es auditable y se puede reprocesar si una regla cambia. Sobre esta capa se simuló un incidente realista: un trabajo de mantenimiento con un filtro equivocado borró los 846.786 viajes de julio de 2026. El historial de Delta mostró la operación de borrado y su condición; se consultó el estado anterior con <em>time travel</em> y se restauró la tabla con <code>RESTORE</code>. La restauración no borra la historia: agrega una versión nueva, de modo que el incidente queda registrado.</p>
+<h3>Gold: datos listos para decidir</h3>
+<p>Gold organiza los datos en un modelo dimensional y en tablas agregadas para el panel. Ocho controles entre capas, ejecutados como verificaciones que detienen el pipeline si fallan, garantizan que no se pierdan ni se dupliquen viajes:</p>
+<div class="tabla">
+<div class="cap"><span>Tabla 13.</span> Controles de consistencia entre capas</div>
+<table>
+<thead><tr><th>Control</th><th style="width:48%">Regla</th><th>Dónde</th><th>Resultado</th></tr></thead>
+<tbody>
+<tr><td>C01 Completitud de ingesta</td><td>Filas de cada archivo = filas en bronze, por mes</td><td>Cuaderno 01</td><td>OK</td></tr>
+<tr><td>C02 Contrato de esquema</td><td>Encabezado = 13 columnas esperadas, en orden</td><td>Cuaderno 01</td><td>OK</td></tr>
+<tr><td>C03 Conservación bronze → silver</td><td>bronze = silver + cuarentena (6.294.451 = 6.134.744 + 159.707)</td><td>Cuaderno 02</td><td>OK</td></tr>
+<tr><td>C04 Conservación silver → gold</td><td>Viajes en ventana = filas de la tabla de hechos = suma de agregados (6.134.616)</td><td>Cuaderno 08</td><td>OK</td></tr>
+<tr><td>C05 Integridad referencial</td><td>Sin claves huérfanas; ningún viaje sin segmento</td><td>Cuaderno 08</td><td>OK</td></tr>
+<tr><td>C06 Historia inmutable</td><td>El informe del primer trimestre no cambia al recalcular segmentos</td><td>Cuaderno 08</td><td>OK</td></tr>
+<tr><td>C07 Panel = modelo</td><td>Indicadores del panel = consulta directa a la tabla de hechos</td><td>Cuaderno 10</td><td>OK</td></tr>
+<tr><td>C08 Linaje cerrado</td><td>Toda caída de filas de bronze a gold está explicada por una regla</td><td>Cuaderno 11</td><td>OK</td></tr>
+</tbody>
+</table>
+<div class="fuente">Fuente: <code>docs/gobierno/README.md</code> y salidas de los cuadernos 01, 02, 08, 10 y 11.</div>
+</div>
+
+<h2 data-toc="2" id="s-5-2"><span class="num">5.2</span>Modelo dimensional</h2>
+<p>La capa gold es un <strong>esquema en estrella</strong> cuyo grano es <strong>un viaje</strong>: el más fino disponible, de modo que cualquier agregado se obtiene sumando filas. La tabla de hechos solo contiene claves sustitutas, medidas y el identificador del viaje como dimensión degenerada; los atributos descriptivos viven en las dimensiones.</p>
+<div class="fig">
+<div class="cap"><span>Figura 11.</span> Esquema en estrella de la capa gold</div>
+<svg viewBox="0 0 900 320" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica Neue, Helvetica, sans-serif">
+  <g stroke="#c9cdd3" stroke-width="1.6">
+    <line x1="450" y1="160" x2="450" y2="60"/><line x1="450" y1="160" x2="200" y2="160"/><line x1="450" y1="160" x2="700" y2="160"/>
+    <line x1="450" y1="160" x2="250" y2="262"/><line x1="450" y1="160" x2="650" y2="262"/>
+  </g>
+  <g fill="#ffffff"><rect x="330" y="14" width="240" height="56"/><rect x="10" y="128" width="250" height="60"/><rect x="640" y="128" width="250" height="60"/><rect x="120" y="248" width="260" height="60"/><rect x="520" y="248" width="260" height="60"/></g>
+  <rect x="352" y="128" width="196" height="64" fill="#ffffff" stroke="#1f3a5f" stroke-width="2"/>
+  <g text-anchor="middle">
+    <text x="450" y="156" font-size="19" font-weight="700" fill="#1f3a5f">fact_viajes</text>
+    <text x="450" y="179" font-size="14.5" fill="#4a4f57">un viaje · 6.134.616</text>
+    <text x="450" y="38" font-size="18" font-weight="700" fill="#1c1f24">dim_tiempo</text><text x="450" y="60" font-size="14.5" fill="#4a4f57">grano hora · inicio / fin</text>
+    <text x="135" y="154" font-size="18" font-weight="700" fill="#1c1f24">dim_usuario</text><text x="135" y="176" font-size="14.5" fill="#4a4f57">tipo de usuario</text>
+    <text x="765" y="154" font-size="18" font-weight="700" fill="#1c1f24">dim_estacion</text><text x="765" y="176" font-size="14.5" fill="#4a4f57">origen / destino · tipo 1</text>
+    <text x="250" y="274" font-size="18" font-weight="700" fill="#1c1f24">dim_bicicleta</text><text x="250" y="296" font-size="14.5" fill="#4a4f57">clásica / eléctrica</text>
+    <text x="650" y="274" font-size="18" font-weight="700" fill="#1c1f24">dim_segmento</text><text x="650" y="296" font-size="14.5" fill="#1f3a5f">SCD tipo 2 · versión del modelo</text>
+  </g>
+</svg>
+<div class="fuente">Fuente: elaboración propia, cuaderno 08.</div>
+</div>
+<p>Tres decisiones de modelado merecen detalle. Primero, <code>dim_estacion</code> es una <strong>dimensión con rol</strong>: origen y destino son la misma entidad, así que hay una sola tabla física y dos claves en el hecho, expuestas mediante dos vistas con el prefijo de cada rol. Así los nombres, zonas y tipologías se mantienen en un único lugar y no pueden divergir. Segundo, la dimensión tiene <strong>miembros especiales</strong>: «Fuera de estación · zona» (uno por zona) para los viajes de bicicleta eléctrica que empiezan o terminan sin anclaje, y «Ubicación desconocida» (clave −1) para los viajes sin ningún dato de destino; ningún viaje queda sin dimensión. Tercero, <code>dim_usuario</code> tiene grano de tipo de usuario porque los datos son anónimos; si se integrara el sistema de clientes, pasaría a una fila por cliente sin cambiar la tabla de hechos.</p>
+<h3>Historia de los segmentos: SCD tipo 2</h3>
+<p>Un segmento es una definición de modelo que cambia al recalcularse. Si su dimensión se sobrescribiera (tipo 1), los informes ya enviados a la gerencia cambiarían sin que haya cambiado ningún viaje. Con un <strong>SCD tipo 2</strong>, cada versión de un segmento es una fila con su clave sustituta, sus fechas de vigencia y una marca de vigente; un hash de los atributos versionados detecta los cambios, y cada viaje apunta a la versión vigente cuando se cargó.</p>
+<p>Se simuló la secuencia real: el 1 de agosto de 2026 se cargó la versión 1 del modelo con los viajes de noviembre a julio, y el 1 de noviembre se recalculó con los 12 meses (versión 2) mediante un <code>MERGE</code> que cerró las ocho versiones anteriores y abrió ocho nuevas con la misma clave de negocio. El informe del primer trimestre de 2026 resultó <strong>idéntico antes y después del recálculo</strong>. Como contrafáctico, con un tipo 1 habrían cambiado de segmento 3.405 viajes de ese trimestre: aunque las dos versiones son muy parecidas, alcanza para que un informe ya distribuido deje de cuadrar.</p>
+
+<h2 data-toc="2" id="s-5-3"><span class="num">5.3</span>Consultas OLAP</h2>
+<p>Cada operación OLAP se escribió en Spark SQL sobre la tabla de hechos y sus dimensiones:</p>
+<div class="tabla">
+<div class="cap"><span>Tabla 14.</span> Operaciones OLAP implementadas</div>
+<table>
+<thead><tr><th>Operación</th><th style="width:38%">Qué hace</th><th>Ejemplo en el proyecto</th></tr></thead>
+<tbody>
+<tr><td>Roll-up</td><td>Sube por una jerarquía y agrega</td><td>Estación → zona → macrozona → total, con <code>GROUP BY ROLLUP</code></td></tr>
+<tr><td>Drill-down</td><td>Baja por una jerarquía, con más detalle</td><td>Mes → día de la semana → hora</td></tr>
+<tr><td>Slice</td><td>Fija un valor de una dimensión</td><td>Solo usuarios casuales</td></tr>
+<tr><td>Dice</td><td>Fija subconjuntos en varias dimensiones</td><td>Casual × fin de semana × verano × Centro o Norte</td></tr>
+<tr><td>Pivot</td><td>Rota los ejes para comparar</td><td>Matriz origen → destino por macrozona</td></tr>
+</tbody>
+</table>
+<div class="fuente">Fuente: cuaderno 09.</div>
+</div>
+<div class="fig">
+<div class="cap"><span>Figura 12.</span> Drill-down del mes pico: viajes por día de la semana y hora de inicio</div>
+<img src="../../reports/figuras/09_drilldown_dia_hora.png" alt="" style="width:90%;margin:0 auto">
+<div class="fuente">Fuente: elaboración propia con datos de Divvy, cuaderno 09.</div>
+</div>
+<p>El drill-down muestra que el total mensual escondía dos negocios distintos: los días laborables tienen dos picos (8 y 17 h) y el fin de semana una sola campana de mediodía a tarde.</p>
+<h3>Pregunta de negocio: dónde y cuándo convertir casuales en miembros</h3>
+<p>Las operaciones se encadenaron para responder una pregunta completa. La hipótesis es que el mejor candidato a la membresía es un casual que ya usa la bicicleta para ir y volver del trabajo. Se consideró como viaje de ese tipo el que ocurre en día laborable, en hora pico (6 a 9 o 16 a 19 h) y pertenece a un tipo de viaje laborable de mañana o tarde.</p>
+<ul>
+<li><strong>Cuándo:</strong> de junio a agosto hay entre 6,9 % y 8,0 % de los viajes casuales del año por mes; de diciembre a febrero, menos del 1 %. La campaña rinde más en primavera, antes del pico.</li>
+<li><strong>Cuántos:</strong> el <strong>40,7 %</strong> de los viajes casuales de días laborables tiene patrón de ida al trabajo, unos 520.000 viajes al año, frente al 53,8 % de los miembros.</li>
+<li><strong>Dónde:</strong> el Loop concentra el 43,3 % de esos viajes; con Lincoln Park, Lakeview y West Loop se llega al 71,5 %.</li>
+<li><strong>En qué estación:</strong> arriba de la lista aparecen Navy Pier y Millennium Park, con su pico entre 16 y 19 h. Al cruzar con la tipología del AFM resultan ser estaciones turísticas: el visitante que se va a las 17 h coincide en horario con un trabajador, pero no comprará una membresía anual. La campaña debe priorizar las estaciones de centro laboral de la misma lista y reservar las turísticas para el pase de fin de semana. Ninguna de las dos técnicas, por separado, habría mostrado esta corrección.</li>
+</ul>
+
+<h2 data-toc="2" id="s-5-4"><span class="num">5.4</span>Panel para la gerencia</h2>
+<p>El panel es un archivo HTML autocontenido que se genera desde gold y se abre en cualquier navegador. Tiene seis indicadores; cada uno muestra a la vista su definición, su tabla de origen y su fecha de actualización. Se filtra por rango de meses, zona, segmento y tipo de usuario, y cada indicador se compara con el período anterior de igual duración. Arriba, un recuadro «Para decidir» resume las lecturas accionables del filtro activo; abajo se listan las estaciones a rebalancear.</p>
+<div class="tabla">
+<div class="cap"><span>Tabla 15.</span> Indicadores del panel, 12 meses, y conciliación con la tabla de hechos</div>
+<table>
+<thead><tr><th>Indicador</th><th style="width:40%">Definición</th><th class="n">Valor</th><th class="n">Diferencia con gold</th></tr></thead>
+<tbody>
+<tr><td>K1 Viajes</td><td>Suma de viajes</td><td class="n">6.134.616</td><td class="n">0</td></tr>
+<tr><td>K2 % de miembros</td><td>Viajes de miembros / viajes</td><td class="n">64,7 %</td><td class="n">0</td></tr>
+<tr><td>K3 Duración media</td><td>Minutos totales / viajes con duración válida</td><td class="n">14,2 min</td><td class="n">&lt; 0,000001</td></tr>
+<tr><td>K4 % bicicleta eléctrica</td><td>Viajes en eléctrica / viajes</td><td class="n">71,3 %</td><td class="n">0</td></tr>
+<tr><td>K5 % fuera de estación</td><td>Viajes que terminan sin estación / viajes</td><td class="n">20,6 %</td><td class="n">0</td></tr>
+<tr><td>K6 Desbalance a la mañana</td><td>Estaciones con ≥ 5 movimientos por día entre 6 y 9 h y desbalance ≥ 40 %</td><td class="n">115</td><td class="n">—</td></tr>
+</tbody>
+</table>
+<div class="fuente">Fuente: <code>gold.kpi_definiciones</code> y conciliación del cuaderno 10.</div>
+</div>
+<p>Para evitar promedios de promedios, el panel recibe un cubo mensual con medidas aditivas y recalcula porcentajes y medias a partir de sumas cada vez que cambia un filtro. El indicador K6 mide el pico de la mañana porque el desbalance es direccional y diario: en el año ninguna estación activa tiene un balance mayor al 15 %, pero a la mañana las residenciales se vacían y las del centro laboral se llenan.</p>
+</section>
+
+<!-- ============ 6. HITO 3 ============ -->
+<section class="sec" id="s-h3">
+<h1 data-toc="1"><span class="num">6</span>Hito 3: Arquitectura de referencia y gobierno</h1>
+<h2 data-toc="2" id="s-6-1"><span class="num">6.1</span>Arquitectura de referencia</h2>
+<p>La arquitectura de referencia (figura 13) cubre de punta a punta las fuentes por lotes y en tiempo real, la ingesta, las capas de almacenamiento, el consumo y el gobierno, y distingue lo que se construyó en este proyecto (borde azul continuo) de lo que se propone como arquitectura objetivo (borde gris punteado). Las flechas grises continuas son flujos por lotes y las naranjas punteadas, flujos en tiempo real.</p>
+<div class="tabla">
+<div class="cap"><span>Tabla 16.</span> Componentes construidos y propuestos</div>
+<table>
+<thead><tr><th style="width:16%">Capa</th><th style="width:38%">Construido</th><th>Propuesto</th></tr></thead>
+<tbody>
+<tr><td>Fuentes</td><td>Viajes de Divvy: CSV mensual en S3 público</td><td>Clima diario, sistema de clientes (CRM), GPS de bicicletas eléctricas y estado de estaciones cada 60 s</td></tr>
+<tr><td>Ingesta</td><td>Descarga verificada con SHA-256 y contrato de esquema</td><td>Kafka con tópicos particionados por bicicleta y por estación → Spark Structured Streaming con <em>checkpoints</em></td></tr>
+<tr><td>Orquestación</td><td>Script que ejecuta los 11 cuadernos en orden</td><td>Airflow o Databricks Workflows con reintentos, alertas, acuerdos de nivel de servicio y reprocesos</td></tr>
+<tr><td>Almacenamiento</td><td>Delta Lake en disco local, capas landing a gold</td><td>Delta Lake en almacenamiento de objetos en la nube</td></tr>
+<tr><td>Procesamiento</td><td>Spark en modo local, 18 núcleos</td><td>Cluster de Spark con autoescalado</td></tr>
+<tr><td>Modelos</td><td>Versionados a mano (v1, v2)</td><td>MLflow: registro, promoción y monitoreo de deriva</td></tr>
+<tr><td>Consumo</td><td>Panel HTML y consultas OLAP</td><td>SQL para analistas, alertas de rebalanceo en tiempo real, API de segmentos</td></tr>
+<tr><td>Gobierno</td><td>Catálogo YAML, linaje de K2, reglas con responsables, auditoría con el historial de Delta</td><td>Catálogo central con control de acceso y linaje automático (OpenLineage)</td></tr>
+</tbody>
+</table>
+<div class="fuente">Fuente: <code>docs/arquitectura/README.md</code>.</div>
+</div>
+<p>El documento de arquitectura identifica los <strong>puntos únicos de falla</strong> y su mitigación: la máquina local (cómputo y disco), que se resuelve con almacenamiento en la nube y cómputo efímero; el nodo coordinador de Spark, mitigado con trabajos idempotentes y reintentos; el script de orquestación, que no reintenta ni alerta; y la fuente de Divvy, frente a la cual la capa landing inmutable y el contrato de esquema protegen lo ya cargado. También describe <strong>cómo escala cada componente</strong>: Delta y Spark escalan en forma horizontal; Bisecting K-Means escala de forma casi lineal (sección 4.2); el ACM y el AFM no crecen con los viajes porque trabajan sobre una muestra o sobre estaciones; y los agregados del panel tienen unas pocas miles de filas frente a los 6,1 millones de la tabla de hechos.</p>
+</section>
+
+<section class="girada"><div class="girada-in">
+<div class="fig">
+<div class="cap"><span>Figura 13.</span> Arquitectura de referencia: construido frente a propuesto, con puntos únicos de falla</div>
+<img src="../arquitectura/arquitectura_referencia.svg" alt="">
+<div class="fuente">Fuente: elaboración propia, <code>docs/arquitectura/arquitectura_referencia.svg</code>.</div>
+</div>
+</div></section>
+
+<section id="s-gob">
+<h2 data-toc="2" id="s-6-2"><span class="num">6.2</span>Gobierno de datos</h2>
+<h3>Roles y dominios</h3>
+<p>El gobierno define quién decide sobre cada dato, cómo se controla su calidad, qué se hace cuando algo falla y cómo se cambia algo sin romper lo que consume la gerencia. Se distinguen cuatro roles: el <em>dueño del dato</em> (decide qué significa y quién lo usa), el <em>responsable de calidad</em> o <em>steward</em> (mantiene el catálogo y las reglas), el <em>custodio técnico</em> (Ingeniería de Datos, que opera la plataforma) y el <em>consumidor</em>. Los datos se agrupan en cuatro dominios, cada uno con su dueño y su responsable:</p>
+<div class="tabla">
+<div class="cap"><span>Tabla 17.</span> Dominios de datos, dueños y responsables</div>
+<table>
+<thead><tr><th style="width:15%">Dominio</th><th style="width:37%">Tablas principales</th><th>Dueño</th><th>Responsable de calidad</th></tr></thead>
+<tbody>
+<tr><td>Viajes</td><td>bronze y silver de viajes, cuarentena, <code>fact_viajes</code></td><td>Gerencia de Operaciones</td><td>Analista de datos de Operaciones</td></tr>
+<tr><td>Estaciones</td><td>Estaciones, zonas, tipologías, <code>dim_estacion</code></td><td>Gerencia de Planificación de Red</td><td>Analista GIS de Red</td></tr>
+<tr><td>Segmentación</td><td>Segmentos del modelo y de negocio, <code>dim_segmento</code></td><td>Gerencia de Marketing y Crecimiento</td><td>Científico/a de datos de Clientes</td></tr>
+<tr><td>Indicadores</td><td><code>dim_tiempo</code>, agregados, definiciones de KPI, panel</td><td>Dirección General</td><td>Analista BI</td></tr>
+</tbody>
+</table>
+<div class="fuente">Fuente: <code>docs/gobierno/README.md</code>.</div>
+</div>
+<p>Una matriz RACI asigna quién ejecuta, quién aprueba, a quién se consulta y a quién se informa en las decisiones frecuentes: cambiar la definición de un indicador o de una regla de calidad, recalcular segmentos, cambiar el esquema de una tabla gold, restaurar una tabla y dar acceso. Cada una de las nueve reglas de calidad tiene un responsable y una vía de escalamiento.</p>
+<h3>Catálogo y linaje</h3>
+<p>Los artefactos de gobierno se generan desde el lakehouse para que no envejezcan. El catálogo cruza las descripciones, dueños y clasificación escritas en YAML con los esquemas, tamaños y fechas reales de Delta: documenta 21 tablas, con un 68 % de las columnas descriptas en total y el 100 % en gold, y señala las que faltan. El linaje del indicador K2 (porcentaje de viajes de miembros) sigue el dato desde el archivo de Divvy hasta el panel con los conteos reales de cada paso:</p>
+<div class="tabla">
+<div class="cap"><span>Tabla 18.</span> Linaje del indicador K2 con conteos por capa</div>
+<table>
+<thead><tr><th style="width:30%">Paso</th><th class="n">Filas</th><th class="n">Viajes de miembros</th><th>Transformación</th></tr></thead>
+<tbody>
+<tr><td><code>bronze.viajes_raw</code></td><td class="n">6.294.451</td><td class="n">4.055.038</td><td>Sin cambios; tipo de usuario como texto</td></tr>
+<tr><td><code>silver.viajes</code></td><td class="n">6.134.744</td><td class="n">3.968.734</td><td>Reglas DQ01 a DQ05: cuarentena</td></tr>
+<tr><td>silver en ventana</td><td class="n">6.134.616</td><td class="n">3.968.669</td><td>Regla DQ09: solo viajes de la ventana</td></tr>
+<tr><td><code>gold.fact_viajes</code></td><td class="n">6.134.616</td><td class="n">3.968.669</td><td>Clave sustituta de usuario</td></tr>
+<tr><td><code>gold.agg_panel_mes</code></td><td class="n">6.134.616</td><td class="n">3.968.669</td><td>Suma por mes, zona, segmento, usuario y bicicleta</td></tr>
+<tr><td>Panel · K2</td><td class="n">—</td><td class="n">—</td><td>3.968.669 / 6.134.616 = 64,69 %</td></tr>
+</tbody>
+</table>
+<div class="fuente">Fuente: <code>docs/gobierno/linaje_K2.md</code>, generado por el cuaderno 11.</div>
+</div>
+<h3>Incidentes y gestión de cambios</h3>
+<p>Un incidente es cualquier situación en la que un dato publicado es incorrecto, incompleto o atrasado. Se clasifican en tres niveles de severidad, de crítica (cifras erróneas en el panel: respuesta en una hora hábil) a baja (una columna sin documentar). El proceso tiene siete pasos: detectar, registrar, clasificar y comunicar, contener con <code>RESTORE</code> a la última versión buena, corregir la causa y reprocesar desde bronze, verificar con los ocho controles y cerrar con un análisis de causa raíz sin culpables. Como requisito técnico, el tiempo de detección debe ser menor que la retención del historial de Delta, por lo que no se eliminan versiones con menos de 30 días de antigüedad en silver y gold.</p>
+<p>Para los cambios, cada tipo tiene quién aprueba y un mecanismo técnico: un cambio de esquema en la fuente lo frena el contrato de esquema; un cambio en la definición de un indicador queda versionado en la tabla de definiciones; un nuevo modelo de segmentación se gestiona con el SCD tipo 2; y en gold, el control de esquema de Delta impide modificar un esquema por accidente. Renombrar o quitar una columna es un cambio mayor, con una vista de compatibilidad y un aviso de un ciclo.</p>
+</section>
+
+<!-- ============ 7. RESULTADOS ============ -->
+<section class="sec" id="s-res">
+<h1 data-toc="1"><span class="num">7</span>Resultados y recomendaciones</h1>
+<p>Las tres preguntas de negocio quedan respondidas con evidencia cuantitativa.</p>
+<h3>¿Qué zonas y qué tipos de usuario se comportan distinto?</h3>
+<p>Chicago tiene 14 zonas densas que concentran el 63 % de los viajes, rodeadas de un borde con casi tanta actividad, una periferia de cobertura más casual y 41 estaciones aisladas. El uso se organiza en ocho tipos de viaje: los trayectos de la mañana son de miembros en un 70 % o más; los paseos son mayoría casual. Cinco tipologías de estación —centro laboral, residencial, urbana mixta, turística y periférica— traducen esos patrones al lugar donde la operación actúa. El hallazgo comercial central es que una parte importante del uso casual ya tiene forma de ida al trabajo, concentrada en el Loop.</p>
+<h3>¿Cómo consume la gerencia estos datos de forma confiable?</h3>
+<p>A través de un lakehouse por capas con reglas de calidad documentadas, un modelo en estrella cuya historia no cambia al recalcular los segmentos, consultas OLAP que responden preguntas concretas y un panel cuyos seis indicadores muestran su definición, su origen y su fecha, y coinciden con la tabla de hechos.</p>
+<h3>¿Cómo se sostiene como plataforma?</h3>
+<p>Con una arquitectura de referencia que separa lo construido de lo propuesto, identifica los puntos únicos de falla y explica cómo escala cada componente, y con un gobierno con roles, dominios, reglas con responsables, catálogo y linaje generados, un proceso de incidentes ensayado y una gestión de cambios.</p>
+<h3>Recomendaciones</h3>
+<ol class="recs">
+<li><strong>Pilotos de conversión con grupo de control.</strong> Ofrecer la membresía al desbloquear en estaciones de centro laboral del Loop entre las 16 y las 19 h, y probar un plan con minutos de bicicleta eléctrica para los regresos largos. Medir el efecto contra estaciones parecidas sin la oferta, en vez de suponerlo. Potencial: unos 222.000 USD al año en el escenario medio.</li>
+<li><strong>Pase de fin de semana en primavera</strong>, en estaciones turísticas y de la costanera, que quedan fuera de la campaña de membresía.</li>
+<li><strong>Inversión en barrios</strong> (más bicicletas eléctricas y puntos sin estación), decidida también por cobertura y equidad, con las estaciones aisladas y la periferia como punto de partida.</li>
+<li><strong>Rebalanceo de la mañana</strong> en las 115 estaciones con desbalance, medido por retención de miembros.</li>
+<li><strong>Evolución de la plataforma:</strong> almacenamiento en la nube, orquestador con alertas, registro de modelos e ingesta en tiempo real para alertas de rebalanceo.</li>
+</ol>
+</section>
+
+<!-- ============ 8. LIMITACIONES ============ -->
+<section class="sec" id="s-lim">
+<h1 data-toc="1"><span class="num">8</span>Limitaciones</h1>
+<ul>
+<li><strong>Datos anónimos.</strong> Los segmentos son de viajes, no de personas: no se sabe cuántas personas distintas hay detrás de cada tipo de viaje. Con los datos de clientes de la empresa, la dimensión de usuario pasaría a una fila por cliente sin cambiar la tabla de hechos.</li>
+<li><strong>Impactos basados en supuestos.</strong> Los montos dependen de tarifas, tasas de conversión, frecuencia de viaje y viajes perdidos que no se observan en estos datos (anexo C). El supuesto más sensible es el de 8 viajes por casual al año: con 4 viajes el total de las dos primeras acciones sería unos 497.000 USD, y con 16, unos 84.000. Además, la tarifa vigente ofrece 99 USD al año a los miembros nuevos por tiempo limitado; con ese precio el total sería unos 136.000 USD. Por eso las acciones se proponen como pilotos con grupo de control.</li>
+<li><strong>Estabilidad moderada de los segmentos.</strong> El ARI entre semillas (0,57 a 0,63) indica que las fronteras entre los tipos de viaje de tarde no son nítidas; los segmentos se usan como perfiles y no como etiquetas exactas.</li>
+<li><strong>Asociación frente a causalidad.</strong> El ACM y el OLAP describen co-ocurrencias. La temporada, el clima, la geografía y la oferta de bicicletas son factores de confusión que solo un experimento permite separar.</li>
+<li><strong>Componentes propuestos.</strong> La ingesta en tiempo real, el orquestador y el catálogo central forman parte de la arquitectura objetivo y no se construyeron. El pipeline actual corre en una sola máquina.</li>
+</ul>
+</section>
+
+<!-- ============ 9. CONCLUSIONES ============ -->
+<section class="sec" id="s-conc">
+<h1 data-toc="1"><span class="num">9</span>Conclusiones</h1>
+<p>El proyecto muestra que un conjunto de datos público, bien tratado, alcanza para responder preguntas de negocio concretas y sostener decisiones con evidencia. La principal enseñanza técnica es que la elección del método debe seguir a la forma de los datos: la red de estaciones tiene densidades muy distintas, y por eso OPTICS supera a DBSCAN con un radio único y a K-Means; los viajes forman un continuo, y por eso la elección del número de grupos necesitó una regla fijada de antemano en lugar de una métrica conveniente.</p>
+<p>La segunda enseñanza es que las técnicas se complementan. El clustering en Spark, el ACM y el AFM describen los mismos patrones desde unidades de análisis distintas, y su cruce produjo hallazgos que ninguna mostraba sola, como excluir las estaciones turísticas de la campaña de membresía.</p>
+<p>La tercera es de ingeniería: la confianza en una cifra se construye. Conservar los datos originales, documentar cada regla, explicar cada fila que se pierde entre capas, versionar los segmentos y conciliar el panel con el modelo convierten un análisis en una plataforma que la gerencia puede usar y que el equipo puede operar. El siguiente paso natural es validar las recomendaciones con pilotos controlados y llevar la plataforma a producción en la nube.</p>
+</section>
+
+<!-- ============ REFERENCIAS ============ -->
+<section class="sec refs" id="s-ref">
+<h1 data-toc="1">Referencias</h1>
+<p>Ankerst, M., Breunig, M. M., Kriegel, H.-P., &amp; Sander, J. (1999). OPTICS: Ordering points to identify the clustering structure. <em>ACM SIGMOD Record, 28</em>(2), 49–60.</p>
+<p>Armbrust, M., Das, T., Sun, L., Yavuz, B., Zhu, S., Murthy, M., Torres, J., van Hovell, H., Ionescu, A., Łuszczak, A., Świtakowski, M., Szafrański, M., Li, X., Ueshin, T., Mokhtar, M., Boncz, P., Ghodsi, A., Paranjpye, S., Senster, P., Xin, R., &amp; Zaharia, M. (2020). Delta Lake: High-performance ACID table storage over cloud object stores. <em>Proceedings of the VLDB Endowment, 13</em>(12), 3411–3424.</p>
+<p>Armbrust, M., Ghodsi, A., Xin, R., &amp; Zaharia, M. (2021). Lakehouse: A new generation of open platforms that unify data warehousing and advanced analytics. En <em>Proceedings of the 11th Conference on Innovative Data Systems Research (CIDR)</em>.</p>
+<p>Benzécri, J.-P. (1979). Sur le calcul des taux d’inertie dans l’analyse d’un questionnaire. <em>Les Cahiers de l’Analyse des Données, 4</em>(3), 377–378.</p>
+<p>Caliński, T., &amp; Harabasz, J. (1974). A dendrite method for cluster analysis. <em>Communications in Statistics, 3</em>(1), 1–27.</p>
+<p>Davies, D. L., &amp; Bouldin, D. W. (1979). A cluster separation measure. <em>IEEE Transactions on Pattern Analysis and Machine Intelligence, PAMI-1</em>(2), 224–227.</p>
+<p>Divvy. (2026). <em>Divvy system data</em> [Conjunto de datos]. Lyft Bikes and Scooters. https://divvybikes.com/system-data</p>
+<p>Escofier, B., &amp; Pagès, J. (1994). Multiple factor analysis (AFMULT package). <em>Computational Statistics &amp; Data Analysis, 18</em>(1), 121–140.</p>
+<p>Ester, M., Kriegel, H.-P., Sander, J., &amp; Xu, X. (1996). A density-based algorithm for discovering clusters in large spatial databases with noise. En <em>Proceedings of the Second International Conference on Knowledge Discovery and Data Mining (KDD-96)</em> (pp. 226–231). AAAI Press.</p>
+<p>Greenacre, M. (2007). <em>Correspondence analysis in practice</em> (2.ª ed.). Chapman &amp; Hall/CRC.</p>
+<p>Hubert, L., &amp; Arabie, P. (1985). Comparing partitions. <em>Journal of Classification, 2</em>(1), 193–218.</p>
+<p>Kimball, R., &amp; Ross, M. (2013). <em>The data warehouse toolkit: The definitive guide to dimensional modeling</em> (3.ª ed.). Wiley.</p>
+<p>Meng, X., Bradley, J., Yavuz, B., Sparks, E., Venkataraman, S., Liu, D., Freeman, J., Tsai, D. B., Amde, M., Owen, S., Xin, D., Xin, R., Franklin, M. J., Zadeh, R., Zaharia, M., &amp; Talwalkar, A. (2016). MLlib: Machine learning in Apache Spark. <em>Journal of Machine Learning Research, 17</em>(34), 1–7.</p>
+<p>Rousseeuw, P. J. (1987). Silhouettes: A graphical aid to the interpretation and validation of cluster analysis. <em>Journal of Computational and Applied Mathematics, 20</em>, 53–65.</p>
+<p>Satopää, V., Albrecht, J., Irwin, D., &amp; Raghavan, B. (2011). Finding a “kneedle” in a haystack: Detecting knee points in system behavior. En <em>31st International Conference on Distributed Computing Systems Workshops</em> (pp. 166–171). IEEE.</p>
+<p>Steinbach, M., Karypis, G., &amp; Kumar, V. (2000). A comparison of document clustering techniques. En <em>KDD Workshop on Text Mining</em>.</p>
+<p>Ward, J. H. (1963). Hierarchical grouping to optimize an objective function. <em>Journal of the American Statistical Association, 58</em>(301), 236–244.</p>
+<p>Zaharia, M., Xin, R. S., Wendell, P., Das, T., Armbrust, M., Dave, A., Meng, X., Rosen, J., Venkataraman, S., Franklin, M. J., Ghodsi, A., Gonzalez, J., Shenker, S., &amp; Stoica, I. (2016). Apache Spark: A unified engine for big data processing. <em>Communications of the ACM, 59</em>(11), 56–65.</p>
+</section>
+
+<!-- ============ ANEXOS ============ -->
+<section class="sec" id="s-anexo-a">
+<h1 data-toc="1">Anexo A. Criterios de evaluación y evidencia</h1>
+<div class="tabla">
+<div class="cap"><span>Tabla A1.</span> Dónde se encuentra la evidencia de cada criterio</div>
+<table>
+<thead><tr><th style="width:22%">Criterio</th><th class="n">Peso</th><th style="width:28%">Dónde</th><th>Evidencia principal</th></tr></thead>
+<tbody>
+<tr><td>Clustering espacial</td><td class="n">10 %</td><td>Cuaderno 03 · sección 4.1</td><td>eps y minPts con k-distancia; DBSCAN con un radio falla; alcanzabilidad de OPTICS; comparación con K-Means; sensibilidad; ruido como información</td></tr>
+<tr><td>Clustering en Spark MLlib</td><td class="n">5 %</td><td>Cuaderno 04 · sección 4.2</td><td>Bisecting K-Means sobre 6,1 M de viajes; cuatro métricas que no coinciden; regla previa; estabilidad; escalado por volumen y paralelismo</td></tr>
+<tr><td>ACM</td><td class="n">5 %</td><td>Cuaderno 05 · sección 4.3</td><td>Categorías raras; Benzécri; contribuciones; perfiles; suplementarias; validación con lift; estratificación</td></tr>
+<tr><td>AFM</td><td class="n">10 %</td><td>Cuaderno 06 · sección 4.4</td><td>Tres grupos con pesos 1/λ<sub>1</sub>; Lg y RV; puntos parciales; comparación con ACP y ACM; tipologías</td></tr>
+<tr><td>Interpretación y reproducibilidad</td><td class="n">10 %</td><td>Cuaderno 07 · secciones 3.3 y 4.5</td><td>Acción, indicador, responsable, impacto en tres escenarios, riesgo y prioridad; entorno y semillas fijados; pipeline de un comando</td></tr>
+<tr><td>Lakehouse por capas</td><td class="n">10 %</td><td>Cuadernos 01 y 02 · sección 5.1</td><td>Bronze con linaje y contrato; nueve reglas; cuarentena; <code>OPTIMIZE</code>; incidente y <code>RESTORE</code></td></tr>
+<tr><td>Modelo dimensional</td><td class="n">10 %</td><td>Cuaderno 08 · sección 5.2</td><td>Grano viaje; claves sustitutas; dimensión con rol; miembros especiales; SCD tipo 2 con <code>MERGE</code>; informe histórico estable</td></tr>
+<tr><td>Consultas OLAP</td><td class="n">10 %</td><td>Cuaderno 09 · sección 5.3</td><td>Roll-up, drill-down, slice, dice y pivot; pregunta de negocio en cuatro pasos</td></tr>
+<tr><td>Panel</td><td class="n">10 %</td><td>Cuaderno 10 · sección 5.4</td><td>Seis indicadores con definición, fuente y fecha; filtros; conciliación con la tabla de hechos</td></tr>
+<tr><td>Arquitectura de referencia</td><td class="n">10 %</td><td><code>docs/arquitectura</code> · sección 6.1</td><td>Fuentes por lotes y en tiempo real; construido frente a propuesto; puntos únicos de falla; escalado</td></tr>
+<tr><td>Gobierno de datos</td><td class="n">10 %</td><td><code>docs/gobierno</code>, cuaderno 11 · sección 6.2</td><td>Catálogo; linaje de K2; dueños y responsables por dominio; RACI; reglas; incidentes; gestión de cambios</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section class="sec" id="s-anexo-b">
+<h1 data-toc="1">Anexo B. Cómo reproducir el proyecto</h1>
+<p>Requisitos: macOS o Linux, Java 17, el gestor de entornos <code>uv</code> y unos 2 GB libres en disco. Desde la carpeta del proyecto:</p>
+<ol class="recs">
+<li>Crear el entorno: <code>uv venv .venv --python 3.11</code>.</li>
+<li>Instalar las dependencias fijadas: <code>uv pip install --python .venv/bin/python -r requirements.txt</code> y luego <code>uv pip install --python .venv/bin/python -e .</code>.</li>
+<li>Ejecutar el pipeline completo: <code>./run_pipeline.sh</code>. Descarga los 12 meses (unos 250 MB, omite lo ya descargado), ejecuta los 11 cuadernos en orden y se detiene en el primer error, con el registro en <code>data/logs/</code>.</li>
+<li>Para ejecutar solo algunos cuadernos: <code>./run_pipeline.sh 08_gold_modelo_dimensional 09_olap</code>.</li>
+<li>Abrir <code>panel/panel_gerencia.html</code> en un navegador.</li>
+</ol>
+<div class="tabla">
+<div class="cap"><span>Tabla B1.</span> Estructura del proyecto</div>
+<table>
+<thead><tr><th style="width:30%">Carpeta o archivo</th><th>Contenido</th></tr></thead>
+<tbody>
+<tr><td><code>run_pipeline.sh</code></td><td>Orquestación de punta a punta</td></tr>
+<tr><td><code>src/bikeshare/</code></td><td>Código compartido: configuración, Spark y Delta, geografía, zonas, segmentos, calendario, descarga</td></tr>
+<tr><td><code>notebooks/</code></td><td>Los 11 cuadernos, como <code>.py</code> (fuente) y <code>.ipynb</code> ejecutados</td></tr>
+<tr><td><code>panel/</code></td><td>Panel autocontenido y su plantilla</td></tr>
+<tr><td><code>docs/arquitectura/</code></td><td>Diagrama de referencia y decisiones</td></tr>
+<tr><td><code>docs/gobierno/</code></td><td>Roles, reglas, incidentes, cambios; catálogo y linaje generados</td></tr>
+<tr><td><code>reports/</code></td><td>Figuras, métricas en CSV y modelos versionados</td></tr>
+<tr><td><code>data/</code></td><td>Landing y lakehouse Delta (no versionado; lo crea el pipeline)</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section class="sec" id="s-anexo-c">
+<h1 data-toc="1">Anexo C. Supuestos del cálculo de impacto</h1>
+<p>Los supuestos están en <code>src/bikeshare/config.py</code> y deben validarse con las áreas de Finanzas y Marketing. El escenario pesimista multiplica por 0,5 los supuestos de beneficio y el optimista por 1,5; los costos se mantienen fijos.</p>
+<div class="tabla">
+<div class="cap"><span>Tabla C1.</span> Supuestos del modelo de impacto</div>
+<table>
+<thead><tr><th style="width:52%">Supuesto</th><th class="n">Valor</th><th>Se usa en</th></tr></thead>
+<tbody>
+<tr><td>Precio de la membresía anual (tarifa de lista)</td><td class="n">143,90 USD</td><td>Acciones 1 y 2</td></tr>
+<tr><td>Ingreso promedio por viaje casual (desbloqueo y minutos)</td><td class="n">4,50 USD</td><td>Todas</td></tr>
+<tr><td>Ingreso promedio por viaje de miembro (minutos de bicicleta eléctrica)</td><td class="n">1,00 USD</td><td>Acciones 1, 2 y 4</td></tr>
+<tr><td>Viajes por usuario casual al año</td><td class="n">8</td><td>Acciones 1 y 2</td></tr>
+<tr><td>Tasa de conversión de la campaña</td><td class="n">3 %</td><td>Acciones 1 y 2</td></tr>
+<tr><td>Viajes perdidos por estación vacía o llena en hora pico</td><td class="n">2 %</td><td>Acciones 6 y 8</td></tr>
+<tr><td>Parte recuperable con rebalanceo</td><td class="n">50 %</td><td>Acciones 6 y 8</td></tr>
+<tr><td>Costo de rebalanceo por bicicleta movida</td><td class="n">3,00 USD</td><td>Acciones 6 y 8</td></tr>
+<tr><td>Viajes recuperados por bicicleta rebalanceada</td><td class="n">1,5</td><td>Acciones 6 y 8</td></tr>
+<tr><td>Incremento de paseos con un pase</td><td class="n">5 %</td><td>Acciones 3, 5 y 7</td></tr>
+<tr><td>Canibalización de los pases</td><td class="n">30 %</td><td>Acciones 3, 5 y 7</td></tr>
+<tr><td>Crecimiento de viajes con más bicicletas en barrios</td><td class="n">8 %</td><td>Acción 4</td></tr>
+<tr><td>Costo anual de la ampliación en barrios</td><td class="n">60.000 USD</td><td>Acción 4</td></tr>
+</tbody>
+</table>
+<div class="fuente">Fuente: <code>src/bikeshare/config.py</code>.</div>
+</div>
+<h3>Ejemplo: acción 1</h3>
+<p>El tipo de viaje «regreso corto de tarde desde el centro» tiene 251.648 viajes casuales al año. Con 8 viajes por persona son unas 31.456 personas; si el 3 % acepta la oferta, son 944 miembros nuevos. Cada uno paga 143,90 USD de membresía, deja de pagar 36 USD de viajes sueltos (8 × 4,50) y paga 8 USD de minutos de bicicleta eléctrica (8 × 1,00): 115,90 USD netos. El resultado es 944 × 115,90 ≈ 109.400 USD al año.</p>
+</section>
+
+</body>
+</html>
